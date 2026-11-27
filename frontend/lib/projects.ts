@@ -4,8 +4,8 @@
 
 const API_URL =
   typeof window === "undefined"
-    ? process.env.INTERNAL_API_URL || "http://127.0.0.1:8000"
-    : process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
+    ? process.env.INTERNAL_API_URL || "https://api.thehrrealty.com"
+    : process.env.NEXT_PUBLIC_API_URL || "https://api.thehrrealty.com";
 
 /*
  * Public API URL.
@@ -21,7 +21,7 @@ const API_URL =
 
 const PUBLIC_API_URL =
   process.env.NEXT_PUBLIC_API_URL ||
-  "http://localhost:8000";
+  "https://api.thehrrealty.com";
 
 
 /* ============================================================

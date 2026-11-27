@@ -2,6 +2,7 @@
 
 import { FormEvent, useState } from "react";
 import { ArrowRight, CheckCircle2, Loader2 } from "lucide-react";
+import API_URL from "@/lib/api";
 
 interface ProjectEnquiryFormProps {
   projectId: number;
@@ -48,7 +49,7 @@ export default function ProjectEnquiryForm({
 
     try {
       const response = await fetch(
-        "http://127.0.0.1:8000/api/inquiries",
+        `${API_URL}/api/inquiries`,
         {
           method: "POST",
 
