@@ -1,4 +1,7 @@
+"use client";
+
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import {
   FaLinkedinIn,
   FaFacebookF,
@@ -6,7 +9,14 @@ import {
   FaYoutube,
   FaTwitter,
 } from "react-icons/fa";
+
 export default function Footer() {
+  const pathname = usePathname();
+
+  if (pathname?.startsWith("/admin")) {
+    return null;
+  }
+
   return (
     <footer className="bg-[#043927] text-white">
       {/* Main Footer */}
@@ -108,7 +118,7 @@ export default function Footer() {
 
                 {/* YouTube */}
                 <a
-                  href="https://www.youtube.com/@HRREALTYGROUP"
+                  href="https://www.youtube.com/@HR_REALTYGROUP"
                   target="_blank"
                   rel="noopener noreferrer"
                   aria-label="YouTube"
@@ -125,7 +135,7 @@ export default function Footer() {
                   "
                 >
                   <FaYoutube size={17} />                </a>
-                  {/* YouTube */}
+                {/* YouTube */}
                 <a
                   href="https://x.com/HRREALTYT"
                   target="_blank"
@@ -191,6 +201,15 @@ export default function Footer() {
                   className="transition hover:text-white"
                 >
                   Bulk Land
+                </Link>
+              </li>
+
+              <li>
+                <Link
+                  href="/gallery"
+                  className="transition hover:text-white"
+                >
+                  Gallery
                 </Link>
               </li>
 

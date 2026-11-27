@@ -3,6 +3,7 @@ from datetime import datetime
 from sqlalchemy import (
     Boolean,
     DateTime,
+    Enum,
     ForeignKey,
     Integer,
     JSON,
@@ -517,6 +518,13 @@ class SiteMap(Base):
         nullable=True
     )
 
+    category: Mapped[str] = mapped_column(
+        String(50),
+        default="tp",
+        nullable=False,
+        index=True
+    )
+
     display_order: Mapped[int] = mapped_column(
         Integer,
         default=0,
@@ -801,4 +809,96 @@ class ConnectivityImage(Base):
     connectivity: Mapped["Connectivity"] = relationship(
         "Connectivity",
         back_populates="images",
+    )
+
+
+# ============================================================
+# GALLERY ITEM
+# ============================================================
+
+class GalleryItem(Base):
+    __tablename__ = "gallery_items"
+
+    id: Mapped[int] = mapped_column(
+        Integer,
+        primary_key=True,
+        autoincrement=True,
+    )
+
+    title: Mapped[str] = mapped_column(
+        String(255),
+        nullable=False,
+    )
+
+    description: Mapped[str | None] = mapped_column(
+        Text,
+        nullable=True,
+    )
+
+    category: Mapped[str] = mapped_column(
+        Enum(
+            "projects",
+            "events",
+            "site",
+            "videos",
+            "press",
+            name="gallery_category",
+        ),
+        nullable=False,
+        index=True,
+    )
+
+    media_type: Mapped[str] = mapped_column(
+        Enum(
+            "image",
+            "video",
+            name="gallery_media_type",
+        ),
+        nullable=False,
+    )
+
+    file_url: Mapped[str] = mapped_column(
+        String(1000),
+        nullable=False,
+    )
+
+    thumbnail_url: Mapped[str | None] = mapped_column(
+        String(1000),
+        nullable=True,
+    )
+
+    video_url: Mapped[str | None] = mapped_column(
+        String(1000),
+        nullable=True,
+    )
+
+    alt_text: Mapped[str | None] = mapped_column(
+        String(255),
+        nullable=True,
+    )
+
+    is_published: Mapped[bool] = mapped_column(
+        Boolean,
+        default=False,
+        nullable=False,
+        index=True,
+    )
+
+    display_order: Mapped[int] = mapped_column(
+        Integer,
+        default=0,
+        nullable=False,
+    )
+
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime,
+        default=datetime.utcnow,
+        nullable=False,
+    )
+
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime,
+        default=datetime.utcnow,
+        onupdate=datetime.utcnow,
+        nullable=False,
     )

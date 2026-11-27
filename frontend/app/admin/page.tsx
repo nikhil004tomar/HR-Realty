@@ -15,6 +15,7 @@ import {
   ArrowRight,
   RefreshCw,
   BriefcaseBusiness,
+  Images,
 } from "lucide-react";
 
 import {
@@ -704,6 +705,26 @@ export default function AdminDashboard() {
               onClick={() =>
                 router.push(
                   "/admin/connectivity"
+                )
+              }
+            />
+
+            {/* ================================================= */}
+            {/* GALLERY */}
+            {/* ================================================= */}
+
+            <ManagementCard
+              icon={
+                <Images
+                  size={25}
+                  className="text-[#043927]"
+                />
+              }
+              title="Gallery"
+              description="Upload and manage project photos, videos and event media."
+              onClick={() =>
+                router.push(
+                  "/admin/gallery"
                 )
               }
             />

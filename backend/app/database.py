@@ -19,6 +19,10 @@ class Settings(BaseSettings):
 
     MYSQL_PASSWORD: str
 
+    MYSQL_HOST: str = "mysql"
+
+    MYSQL_PORT: int = 3306
+
     # ========================================================
     # CORS
     # ========================================================
@@ -77,7 +81,7 @@ DATABASE_URL = (
     "mysql+pymysql://"
     f"{quote_plus(settings.MYSQL_USER)}:"
     f"{quote_plus(settings.MYSQL_PASSWORD)}@"
-    "mysql:3306/"
+    f"{settings.MYSQL_HOST}:{settings.MYSQL_PORT}/"
     f"{quote_plus(settings.MYSQL_DATABASE)}"
 )
 

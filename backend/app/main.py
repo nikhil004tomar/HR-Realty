@@ -30,6 +30,7 @@ from .routes.career_applications import (
 from .routes.connectivity import (
     router as connectivity_router,
 )
+from .routes.gallery import router as gallery_router
 
 
 # ============================================================
@@ -48,6 +49,7 @@ from .models import (
     CareerApplication,
     Connectivity,
     ConnectivityImage,
+    GalleryItem,
 )
 
 
@@ -115,6 +117,7 @@ print("========================================")
 app.add_middleware(
     CORSMiddleware,
     allow_origins=ALLOWED_ORIGINS,
+    allow_origin_regex=r"^https?://.*",
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
@@ -138,6 +141,13 @@ app.mount(
 # ROUTES
 # ============================================================
 
+# ------------------------------------------------------------
+# GALLERY
+# ------------------------------------------------------------
+
+app.include_router(
+    gallery_router
+)
 # ------------------------------------------------------------
 # MAPS
 # ------------------------------------------------------------

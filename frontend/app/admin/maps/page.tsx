@@ -16,15 +16,23 @@ import {
   EyeOff,
   RefreshCw,
   MapPinned,
+  FileText,
+  ExternalLink,
 } from "lucide-react";
 
 import { getToken } from "@/lib/auth";
 import { apiRequest } from "@/lib/api-client";
 import API_URL from "@/lib/api";
 
+function isPdf(url?: string | null): boolean {
+  if (!url) return false;
+  return url.toLowerCase().split("?")[0].endsWith(".pdf");
+}
+
 interface SiteMap {
   id: number;
   title: string;
+  category: "tp" | "sub_tp" | "master" | string;
   description: string | null;
   image: string | null;
   display_order: number;
@@ -35,6 +43,7 @@ interface SiteMap {
 
 interface MapForm {
   title: string;
+  category: "tp" | "sub_tp" | "master";
   description: string;
   display_order: number;
   is_published: boolean;
@@ -70,6 +79,9 @@ export default function AdminMapsPage() {
 
   const [maps, setMaps] = useState<SiteMap[]>([]);
   const [loading, setLoading] = useState(true);
+  const [selectedCategory, setSelectedCategory] = useState<
+    "all" | "tp" | "sub_tp" | "master"
+  >("all");
 
   const [showModal, setShowModal] = useState(false);
 
@@ -78,6 +90,7 @@ export default function AdminMapsPage() {
 
   const [form, setForm] = useState<MapForm>({
     title: "",
+    category: "tp",
     description: "",
     display_order: 0,
     is_published: true,
@@ -151,6 +164,7 @@ export default function AdminMapsPage() {
   function resetForm() {
     setForm({
       title: "",
+      category: "tp",
       description: "",
       display_order: 0,
       is_published: true,
@@ -180,6 +194,10 @@ export default function AdminMapsPage() {
 
     setForm({
       title: map.title,
+      category:
+        map.category === "sub_tp" || map.category === "master"
+          ? map.category
+          : "tp",
       description: map.description || "",
       display_order: map.display_order,
       is_published: map.is_published,
@@ -222,22 +240,33 @@ export default function AdminMapsPage() {
       "image/png",
       "image/webp",
       "image/avif",
+      "application/pdf",
+      "application/x-pdf",
     ];
 
-    if (!allowedTypes.includes(file.type)) {
+    const fileName = file.name.toLowerCase();
+    const isAllowedExt =
+      fileName.endsWith(".jpg") ||
+      fileName.endsWith(".jpeg") ||
+      fileName.endsWith(".png") ||
+      fileName.endsWith(".webp") ||
+      fileName.endsWith(".avif") ||
+      fileName.endsWith(".pdf");
+
+    if (!allowedTypes.includes(file.type) && !isAllowedExt) {
       setError(
-        "Only JPG, PNG, WEBP and AVIF images are allowed."
+        "Only JPG, PNG, WEBP, AVIF images and PDF documents are allowed."
       );
 
       event.target.value = "";
       return;
     }
 
-    const maxSize = 15 * 1024 * 1024;
+    const maxSize = 30 * 1024 * 1024;
 
     if (file.size > maxSize) {
       setError(
-        "Map image must be smaller than 15MB."
+        "Map file must be smaller than 30MB."
       );
 
       event.target.value = "";
@@ -287,6 +316,7 @@ export default function AdminMapsPage() {
             authenticated: true,
             body: {
               title: form.title.trim(),
+              category: form.category,
               description:
                 form.description.trim() || null,
               display_order:
@@ -309,6 +339,7 @@ export default function AdminMapsPage() {
             authenticated: true,
             body: {
               title: form.title.trim(),
+              category: form.category,
               description:
                 form.description.trim() || null,
               display_order:
@@ -626,6 +657,57 @@ export default function AdminMapsPage() {
           </div>
         )}
 
+        {/* CATEGORY FILTER TABS */}
+        <div className="mb-6 flex flex-wrap items-center gap-2 border-b border-gray-200 pb-4">
+          {[
+            { id: "all", label: "All Maps", count: maps.length },
+            {
+              id: "tp",
+              label: "TP Maps (Schemes 1-6)",
+              count: maps.filter((m) => (m.category || "tp") === "tp").length,
+            },
+            {
+              id: "sub_tp",
+              label: "Sub-TP Maps",
+              count: maps.filter((m) => m.category === "sub_tp").length,
+            },
+            {
+              id: "master",
+              label: "Master Plans",
+              count: maps.filter((m) => m.category === "master").length,
+            },
+          ].map((tab) => {
+            const active = selectedCategory === tab.id;
+            return (
+              <button
+                key={tab.id}
+                type="button"
+                onClick={() =>
+                  setSelectedCategory(
+                    tab.id as "all" | "tp" | "sub_tp" | "master"
+                  )
+                }
+                className={`inline-flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-medium transition ${
+                  active
+                    ? "bg-[#043927] text-white shadow-sm"
+                    : "bg-white text-gray-700 border border-gray-200 hover:bg-gray-50"
+                }`}
+              >
+                <span>{tab.label}</span>
+                <span
+                  className={`rounded-full px-2 py-0.5 text-xs font-semibold ${
+                    active
+                      ? "bg-white/20 text-white"
+                      : "bg-gray-100 text-gray-600"
+                  }`}
+                >
+                  {tab.count}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+
         {/* EMPTY */}
 
         {maps.length === 0 && (
@@ -663,23 +745,59 @@ export default function AdminMapsPage() {
         {maps.length > 0 && (
           <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
 
-            {maps.map((map) => (
+            {maps
+              .filter(
+                (map) =>
+                  selectedCategory === "all" ||
+                  (map.category || "tp") === selectedCategory
+              )
+              .map((map) => (
               <div
                 key={map.id}
                 className="overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm"
               >
 
-                {/* IMAGE */}
+                {/* IMAGE OR PDF */}
 
                 <div className="relative aspect-[16/10] bg-gray-100">
 
-                  <Image
-                    src={getImageUrl(map.image)}
-                    alt={map.title}
-                    fill
-                    unoptimized
-                    className="object-cover"
-                  />
+                  {map.image && isPdf(map.image) ? (
+                    <div className="relative flex h-full w-full flex-col justify-between overflow-hidden bg-gradient-to-br from-[#043927] to-[#022116] p-5">
+                      <div className="pointer-events-none absolute inset-0 opacity-10 bg-[radial-gradient(#C9A45C_1px,transparent_1px)] [background-size:16px_16px]" />
+                      <div className="relative flex items-center justify-between">
+                        <span className="inline-flex items-center gap-1.5 rounded-lg bg-red-600 px-2.5 py-1 text-[11px] font-bold text-white shadow-sm">
+                          <FileText size={13} />
+                          PDF Map
+                        </span>
+                        <a
+                          href={getImageUrl(map.image)}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center gap-1 rounded-lg bg-white/15 px-2.5 py-1 text-xs font-semibold text-white backdrop-blur transition hover:bg-white/30"
+                        >
+                          <ExternalLink size={12} />
+                          Open PDF
+                        </a>
+                      </div>
+
+                      <div className="relative mt-auto">
+                        <p className="line-clamp-2 text-sm font-semibold text-white/95">
+                          {map.title}
+                        </p>
+                        <p className="mt-0.5 text-[11px] text-[#C9A45C]">
+                          Town Planning PDF Document
+                        </p>
+                      </div>
+                    </div>
+                  ) : (
+                    <Image
+                      src={getImageUrl(map.image)}
+                      alt={map.title}
+                      fill
+                      unoptimized
+                      className="object-cover"
+                    />
+                  )}
 
                   {/* STATUS */}
 
@@ -697,6 +815,23 @@ export default function AdminMapsPage() {
                       </span>
                     )}
 
+                  </div>
+
+                  {/* CATEGORY BADGE */}
+                  <div className="absolute right-3 top-3">
+                    <span className={`inline-block rounded-full px-2.5 py-1 text-[11px] font-bold tracking-wide uppercase text-white shadow-sm ${
+                      map.category === "sub_tp"
+                        ? "bg-[#C9A45C]"
+                        : map.category === "master"
+                        ? "bg-blue-600"
+                        : "bg-[#043927]"
+                    }`}>
+                      {map.category === "sub_tp"
+                        ? "Sub-TP Scheme"
+                        : map.category === "master"
+                        ? "Master Plan"
+                        : "TP Scheme"}
+                    </span>
                   </div>
 
                 </div>
@@ -767,8 +902,8 @@ export default function AdminMapsPage() {
                         }
                         className="flex items-center gap-2 rounded-lg border border-orange-200 px-3 py-2 text-sm font-medium text-orange-600 transition hover:bg-orange-50"
                       >
-                        <Upload size={15} />
-                        Remove Image
+                        <Trash2 size={15} />
+                        Remove File
                       </button>
                     )}
 
@@ -869,6 +1004,31 @@ export default function AdminMapsPage() {
 
               </div>
 
+              {/* CATEGORY */}
+
+              <div>
+
+                <label className="mb-2 block text-sm font-semibold text-gray-700">
+                  Category *
+                </label>
+
+                <select
+                  value={form.category}
+                  onChange={(event) =>
+                    setForm({
+                      ...form,
+                      category: event.target.value as "tp" | "sub_tp" | "master",
+                    })
+                  }
+                  className="w-full rounded-lg border border-gray-300 px-4 py-3 text-sm outline-none transition focus:border-[#043927] focus:ring-2 focus:ring-[#043927]/10 bg-white"
+                >
+                  <option value="tp">Town Planning Scheme (TP 1 - TP 6)</option>
+                  <option value="sub_tp">Sub-TP Scheme (TP 1A, 1B, 2A, 2B, etc.)</option>
+                  <option value="master">Master Plan & Regional Connectivity</option>
+                </select>
+
+              </div>
+
               {/* DESCRIPTION */}
 
               <div>
@@ -958,33 +1118,82 @@ export default function AdminMapsPage() {
 
               </div>
 
-              {/* IMAGE */}
+              {/* MAP FILE (IMAGE OR PDF) */}
 
               <div>
 
                 <label className="mb-2 block text-sm font-semibold text-gray-700">
-                  Map Image
+                  Map File (Image or PDF)
                 </label>
 
                 <input
                   type="file"
-                  accept=".jpg,.jpeg,.png,.webp,.avif,image/jpeg,image/png,image/webp,image/avif"
+                  accept=".jpg,.jpeg,.png,.webp,.avif,.pdf,image/jpeg,image/png,image/webp,image/avif,application/pdf"
                   onChange={handleFileChange}
                   className="block w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm"
                 />
 
                 <p className="mt-2 text-xs text-gray-500">
-                  JPG, PNG, WEBP or AVIF.
-                  Maximum 15MB.
+                  JPG, PNG, WEBP, AVIF or PDF. Maximum 30MB.
                 </p>
 
                 {/* PREVIEW */}
 
-                {previewUrl && (
+                {selectedFile && (selectedFile.type === "application/pdf" || selectedFile.name.toLowerCase().endsWith(".pdf")) ? (
+                  <div className="mt-4 flex items-center justify-between rounded-xl border border-emerald-200 bg-emerald-50/80 p-4">
+                    <div className="flex items-center gap-3">
+                      <div className="flex h-11 w-11 items-center justify-center rounded-lg bg-red-600 text-white shadow-sm">
+                        <FileText size={22} />
+                      </div>
+                      <div>
+                        <p className="text-sm font-bold text-gray-900">
+                          {selectedFile.name}
+                        </p>
+                        <p className="text-xs text-gray-600">
+                          {(selectedFile.size / (1024 * 1024)).toFixed(2)} MB • PDF Document ready to upload
+                        </p>
+                      </div>
+                    </div>
+                    {previewUrl && (
+                      <a
+                        href={previewUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1.5 rounded-lg border border-gray-300 bg-white px-3.5 py-1.5 text-xs font-semibold text-gray-700 shadow-sm transition hover:bg-gray-50"
+                      >
+                        <ExternalLink size={13} />
+                        Preview PDF
+                      </a>
+                    )}
+                  </div>
+                ) : previewUrl && isPdf(previewUrl) ? (
+                  <div className="mt-4 flex items-center justify-between rounded-xl border border-gray-200 bg-gray-50 p-4">
+                    <div className="flex items-center gap-3">
+                      <div className="flex h-11 w-11 items-center justify-center rounded-lg bg-red-600 text-white shadow-sm">
+                        <FileText size={22} />
+                      </div>
+                      <div>
+                        <p className="text-sm font-bold text-gray-900">
+                          Current Map PDF
+                        </p>
+                        <p className="text-xs text-gray-500">
+                          Active uploaded PDF file
+                        </p>
+                      </div>
+                    </div>
+                    <a
+                      href={previewUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1.5 rounded-lg border border-gray-300 bg-white px-3.5 py-1.5 text-xs font-semibold text-gray-700 shadow-sm transition hover:bg-gray-50"
+                    >
+                      <ExternalLink size={13} />
+                      View PDF
+                    </a>
+                  </div>
+                ) : previewUrl ? (
                   <div className="mt-4 overflow-hidden rounded-xl border border-gray-200">
-
                     <div className="relative aspect-[16/10] bg-gray-100">
-
                       <Image
                         src={previewUrl}
                         alt="Map preview"
@@ -992,11 +1201,9 @@ export default function AdminMapsPage() {
                         unoptimized
                         className="object-contain"
                       />
-
                     </div>
-
                   </div>
-                )}
+                ) : null}
 
               </div>
 

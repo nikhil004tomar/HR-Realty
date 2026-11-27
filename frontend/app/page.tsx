@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import Hero from "@/components/Hero";
 import DholeraSIRMap from "@/components/DholeraSIRMap";
 import ProjectSection from "@/components/ProjectSection";
+import HomeGallery from "@/components/HomeGallery";
 import OurProjects from "@/components/OurProjects";
 import Testimonials from "@/components/Testimonials";
 import FAQSection from "@/components/FAQSection";
@@ -119,6 +120,17 @@ export default function Page() {
         </h2>
 
         <ProjectSection />
+      </section>
+
+      {/* =====================================================
+          MEDIA GALLERY AUTO-SCROLL
+      ===================================================== */}
+
+      <section
+        aria-label="HR Realty moments and milestones gallery"
+        className="bg-[#043927]"
+      >
+        <HomeGallery />
       </section>
 
       {/* =====================================================

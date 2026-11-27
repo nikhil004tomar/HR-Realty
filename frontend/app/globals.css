@@ -190,3 +190,27 @@ html {
     padding-bottom: 4rem;
   }
 }
+
+/* =========================================================
+   HOME GALLERY MARQUEE (Right to Left auto-scroll)
+   ========================================================= */
+
+@keyframes gallery-scroll-rtl {
+  0% {
+    transform: translateX(0);
+  }
+  100% {
+    transform: translateX(-50%);
+  }
+}
+
+.gallery-marquee-track {
+  display: flex;
+  width: max-content;
+  animation: gallery-scroll-rtl 38s linear infinite;
+  will-change: transform;
+}
+
+.gallery-marquee-track:hover {
+  animation-play-state: paused;
+}

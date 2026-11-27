@@ -179,6 +179,10 @@ export default function RootLayout({
               href: "/about",
             },
             {
+              label: "Gallery",
+              href: "/gallery",
+            },
+            {
               label: "Bulk Land",
               href: "/bulk-land",
             },

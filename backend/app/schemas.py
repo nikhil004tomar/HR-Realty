@@ -445,6 +445,7 @@ class SiteMapCreate(BaseModel):
     title: str
     description: str | None = None
     image: str | None = None
+    category: str = "tp"
     display_order: int = 0
     is_published: bool = True
 
@@ -453,6 +454,7 @@ class SiteMapUpdate(BaseModel):
     title: str | None = None
     description: str | None = None
     image: str | None = None
+    category: str | None = None
     display_order: int | None = None
     is_published: bool | None = None
 
@@ -464,6 +466,7 @@ class SiteMapResponse(BaseModel):
     title: str
     description: str | None
     image: str | None
+    category: str
     display_order: int
     is_published: bool
     created_at: datetime
@@ -625,3 +628,114 @@ class ConnectivityResponse(BaseModel):
     updated_at: datetime
 
     images: list[ConnectivityImageResponse] = []
+
+
+# ============================================================
+# GALLERY CREATE
+# ============================================================
+
+from typing import Literal
+
+
+class GalleryItemCreate(BaseModel):
+
+    title: str
+
+    description: str | None = None
+
+    category: Literal[
+        "projects",
+        "events",
+        "site",
+        "videos",
+        "press",
+    ]
+
+    media_type: Literal["image", "video"]
+
+    file_url: str
+
+    thumbnail_url: str | None = None
+
+    video_url: str | None = None
+
+    alt_text: str | None = None
+
+    display_order: int = 0
+
+    is_published: bool = False
+
+
+# ============================================================
+# GALLERY UPDATE
+# ============================================================
+
+class GalleryItemUpdate(BaseModel):
+
+    title: str | None = None
+
+    description: str | None = None
+
+    category: Literal[
+        "projects",
+        "events",
+        "site",
+        "videos",
+        "press",
+    ] | None = None
+
+    alt_text: str | None = None
+
+    thumbnail_url: str | None = None
+
+    video_url: str | None = None
+
+    display_order: int | None = None
+
+    is_published: bool | None = None
+
+
+# ============================================================
+# GALLERY PUBLISH
+# ============================================================
+
+class GalleryItemPublish(BaseModel):
+
+    is_published: bool
+
+
+# ============================================================
+# GALLERY RESPONSE
+# ============================================================
+
+class GalleryItemResponse(BaseModel):
+
+    model_config = ConfigDict(
+        from_attributes=True
+    )
+
+    id: int
+
+    title: str
+
+    description: str | None
+
+    category: str
+
+    media_type: str
+
+    file_url: str
+
+    thumbnail_url: str | None
+
+    video_url: str | None
+
+    alt_text: str | None
+
+    is_published: bool
+
+    display_order: int
+
+    created_at: datetime
+
+    updated_at: datetime

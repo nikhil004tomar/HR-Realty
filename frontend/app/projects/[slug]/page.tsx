@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import ProjectEnquiryForm from "@/components/projects/ProjectEnquiryForm";
@@ -15,6 +16,63 @@ import {
   getProject,
   getImageUrl,
 } from "@/lib/projects";
+
+const SITE_URL = "https://www.thehrrealty.com";
+
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ slug: string }>;
+}): Promise<Metadata> {
+  const { slug } = await params;
+  try {
+    const project = await getProject(slug);
+    const imageUrl = project.images?.[0]
+      ? getImageUrl(project.images[0].image_url)
+      : "/images/logo.png";
+
+    const title = `${project.title} | HR Realty International`;
+    const description =
+      project.description?.slice(0, 160) ||
+      `Explore ${project.title} located in ${project.location}. Verified plotted real estate with HR Realty International.`;
+
+    return {
+      title,
+      description,
+      alternates: {
+        canonical: `${SITE_URL}/projects/${slug}`,
+      },
+      openGraph: {
+        title,
+        description,
+        url: `${SITE_URL}/projects/${slug}`,
+        siteName: "HR Realty International",
+        type: "website",
+        images: [
+          {
+            url: imageUrl,
+            alt: project.title,
+          },
+        ],
+      },
+      twitter: {
+        card: "summary_large_image",
+        title,
+        description,
+        images: [imageUrl],
+      },
+      robots: {
+        index: true,
+        follow: true,
+      },
+    };
+  } catch {
+    return {
+      title: "Project Overview | HR Realty International",
+      description: "Explore premium plotted real estate opportunities in Dholera SIR.",
+    };
+  }
+}
 
 
 export default async function ProjectDetailPage({
@@ -83,9 +141,31 @@ export default async function ProjectDetailPage({
     project.map_url ||
     "https://www.google.com/maps?q=Dholera%20SIR%20Gujarat&output=embed";
 
+  const projectSchema = {
+    "@context": "https://schema.org",
+    "@type": "Product",
+    name: project.title,
+    description:
+      project.description ||
+      `Explore ${project.title} located in ${project.location}.`,
+    image: primaryImage,
+    offers: {
+      "@type": "Offer",
+      price: project.price || "On Request",
+      priceCurrency: "INR",
+      availability: "https://schema.org/InStock",
+    },
+  };
 
   return (
-    <main className="bg-white">
+    <>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{
+          __html: JSON.stringify(projectSchema),
+        }}
+      />
+      <main className="bg-white">
 
       {/* ======================================================
           HERO
@@ -573,6 +653,7 @@ export default async function ProjectDetailPage({
       </section>
 
     </main>
+    </>
   );
 }
 

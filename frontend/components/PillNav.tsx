@@ -792,6 +792,11 @@ const PillNav: React.FC<PillNavProps> = ({
   // RENDER
   // ============================================================
 
+  // Do not render website navigation bar inside admin pages
+  if (pathname?.startsWith("/admin")) {
+    return null;
+  }
+
   return (
     <header
       ref={navRef}

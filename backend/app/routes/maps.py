@@ -97,15 +97,21 @@ def delete_map_image(
     response_model=list[SiteMapResponse],
 )
 def get_published_maps(
+    category: str | None = None,
     db: Session = Depends(get_db),
 ):
 
-    return db.scalars(
-        select(SiteMap)
-        .where(
-            SiteMap.is_published == True
+    query = select(SiteMap).where(
+        SiteMap.is_published == True
+    )
+
+    if category:
+        query = query.where(
+            SiteMap.category == category
         )
-        .order_by(
+
+    return db.scalars(
+        query.order_by(
             SiteMap.display_order.asc(),
             SiteMap.id.asc(),
         )
@@ -254,6 +260,8 @@ async def upload_map_image(
         "image/png",
         "image/webp",
         "image/avif",
+        "application/pdf",
+        "application/x-pdf",
     }
 
     allowed_extensions = {
@@ -262,28 +270,29 @@ async def upload_map_image(
         ".png",
         ".webp",
         ".avif",
+        ".pdf",
     }
-
-    if file.content_type not in allowed_types:
-        raise HTTPException(
-            status_code=400,
-            detail=(
-                "Only JPG, PNG, WEBP and AVIF "
-                "images are allowed"
-            ),
-        )
 
     extension = Path(
         file.filename or ""
     ).suffix.lower()
 
+    if file.content_type not in allowed_types and extension not in allowed_extensions:
+        raise HTTPException(
+            status_code=400,
+            detail=(
+                "Only JPG, PNG, WEBP, AVIF "
+                "images and PDF documents are allowed"
+            ),
+        )
+
     if extension not in allowed_extensions:
         raise HTTPException(
             status_code=400,
-            detail="Invalid image extension",
+            detail="Invalid file extension. Only JPG, PNG, WEBP, AVIF and PDF are allowed.",
         )
 
-    max_size = 15 * 1024 * 1024
+    max_size = 30 * 1024 * 1024
 
     file.file.seek(0, 2)
 
@@ -295,8 +304,8 @@ async def upload_map_image(
         raise HTTPException(
             status_code=400,
             detail=(
-                "Map image must be smaller "
-                "than 15MB"
+                "Map file must be smaller "
+                "than 30MB"
             ),
         )
 
