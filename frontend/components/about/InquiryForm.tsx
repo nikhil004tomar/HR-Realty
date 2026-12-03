@@ -137,7 +137,7 @@ export default function InquiryForm() {
                 id="agree_tandc"
                 type="checkbox"
                 name="agree_tandc_display"
-                defaultChecked
+
                 required
                 className="h-4 w-4 rounded border-neutral-300"
               />

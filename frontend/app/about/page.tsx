@@ -6,7 +6,7 @@ import VisionMission from "@/components/about/VisionMission";
 import DiscoverFuture from "@/components/about/DiscoverFuture";
 import ValuesSection from "@/components/about/ValuesSection";
 import ContactCTA from "@/components/about/ContactCTA";
-import InquiryForm from "@/components/about/InquiryForm";
+import InquiryForm from "@/components/InquiryForm";
 import OurTeam from "@/components/about/OurTeam";
 
 // import Leadership from "@/components/about/Leadership";
