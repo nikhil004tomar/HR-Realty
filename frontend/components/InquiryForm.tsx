@@ -113,8 +113,8 @@ export default function InquiryForm() {
 
         throw new Error(
           data?.detail ||
-            data?.message ||
-            "Unable to submit your inquiry."
+          data?.message ||
+          "Unable to submit your inquiry."
         );
       }
 
@@ -450,7 +450,7 @@ export default function InquiryForm() {
                   type="checkbox"
                   id="agree_tandc"
                   name="agree_tandc_display"
-                  defaultChecked
+
                   required
                   className="
                     mt-0.5
