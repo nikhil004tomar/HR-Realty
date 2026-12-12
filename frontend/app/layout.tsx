@@ -5,6 +5,7 @@ import "./globals.css";
 
 import Footer from "@/components/Footer";
 import PillNav from "@/components/PillNav";
+import SeedSproutLoader from "@/components/SeedSproutLoader";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -147,6 +148,7 @@ export default function RootLayout({
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
     >
       <body className="min-h-full flex flex-col">
+        <SeedSproutLoader />
         {/* Organization and website structured data */}
         <script
           type="application/ld+json"

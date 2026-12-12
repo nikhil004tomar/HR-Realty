@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import {
   ArrowRight,
   BadgeCheck,
@@ -429,6 +430,22 @@ export default function SellYourLandPage() {
 
             <div className="max-w-3xl">
 
+              <nav
+                aria-label="Breadcrumb"
+                className="mb-5 flex items-center gap-2 text-xs text-white/60 sm:text-sm"
+              >
+                <Link
+                  href="/"
+                  className="transition hover:text-[#C9A45C]"
+                >
+                  Home
+                </Link>
+                <span aria-hidden="true">/</span>
+                <span className="font-medium text-[#C9A45C]">
+                  Sell Your Property
+                </span>
+              </nav>
+
               <div className="mb-5 flex items-center gap-3">
                 <span className="h-px w-10 bg-[#C9A45C]" />
 
@@ -438,7 +455,7 @@ export default function SellYourLandPage() {
               </div>
 
               <h1 className="text-4xl font-bold leading-tight tracking-tight text-white sm:text-5xl lg:text-6xl">
-                Sell Your Land
+                Sell Your Land &amp; Property in Dholera SIR
 
                 <span className="mt-2 block text-[#C9A45C]">
                   With HR Realty
@@ -866,6 +883,7 @@ export default function SellYourLandPage() {
                 <div className="grid gap-6 md:grid-cols-2">
 
                   <SelectField
+                    id="naStatus"
                     label="NA Status"
                     required
                     value={naStatus}
@@ -900,6 +918,7 @@ export default function SellYourLandPage() {
                   />
 
                   <SelectField
+                    id="tp"
                     label="TP"
                     required
                     value={tp}
@@ -1154,7 +1173,7 @@ export default function SellYourLandPage() {
                 </p>
 
                 <a
-                  href="tel: 0120 5185526"
+                  href="tel:+911205185526"
                   className="mt-5 inline-flex w-full items-center justify-center gap-2 rounded-lg border border-gray-200 px-4 py-3 text-sm font-semibold text-[#043927] transition-all duration-300 hover:border-[#C9A45C] hover:bg-[#C9A45C]/5"
                 >
                   <Phone className="h-4 w-4" />
@@ -1303,14 +1322,37 @@ export default function SellYourLandPage() {
                 understand your land.
               </p>
 
-              <a
-                href="#land-form"
-                className="mt-7 inline-flex items-center gap-2 rounded-lg bg-[#043927] px-6 py-3.5 text-sm font-semibold text-white transition-all duration-300 hover:-translate-y-0.5 hover:bg-[#032d20]"
-              >
-                Submit Your Land
+              <div className="mt-7 flex flex-wrap items-center gap-4">
+                <a
+                  href="#land-form"
+                  className="inline-flex items-center gap-2 rounded-lg bg-[#043927] px-6 py-3.5 text-sm font-semibold text-white transition-all duration-300 hover:-translate-y-0.5 hover:bg-[#032d20]"
+                >
+                  Submit Your Land
 
-                <ArrowRight className="h-4 w-4" />
-              </a>
+                  <ArrowRight className="h-4 w-4" />
+                </a>
+
+                <Link
+                  href="/projects"
+                  className="text-sm font-semibold text-[#043927] underline decoration-[#C9A45C] underline-offset-4 transition hover:text-[#C9A45C]"
+                >
+                  Explore Dholera Projects
+                </Link>
+
+                <Link
+                  href="/bulk-land"
+                  className="text-sm font-semibold text-[#043927] underline decoration-[#C9A45C] underline-offset-4 transition hover:text-[#C9A45C]"
+                >
+                  Bulk Land Opportunities
+                </Link>
+
+                <Link
+                  href="/dholera-sir/maps"
+                  className="text-sm font-semibold text-[#043927] underline decoration-[#C9A45C] underline-offset-4 transition hover:text-[#C9A45C]"
+                >
+                  View Dholera TP Maps
+                </Link>
+              </div>
 
             </div>
 
@@ -1364,6 +1406,67 @@ export default function SellYourLandPage() {
               })}
 
             </div>
+          </div>
+        </div>
+      </section>
+
+      {/* ======================================================
+          FREQUENTLY ASKED QUESTIONS (SEO)
+      ======================================================= */}
+
+      <section
+        id="faqs"
+        aria-labelledby="sell-faqs-heading"
+        className="bg-white py-16 sm:py-20"
+      >
+        <div className="mx-auto max-w-5xl px-5 sm:px-8 lg:px-10">
+          <div className="text-center">
+            <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#C9A45C]">
+              Seller Guide
+            </p>
+            <h2
+              id="sell-faqs-heading"
+              className="mt-3 text-3xl font-bold tracking-tight text-[#111111] sm:text-4xl"
+            >
+              Frequently Asked Questions
+            </h2>
+            <p className="mx-auto mt-4 max-w-2xl text-sm leading-7 text-gray-500 sm:text-base">
+              Key answers for plot and land owners looking to sell property in
+              Dholera SIR with HR Realty International.
+            </p>
+          </div>
+
+          <div className="mt-10 grid gap-5 md:grid-cols-2">
+            {[
+              {
+                q: "What types of land or properties can I sell through HR Realty?",
+                a: "You can submit residential plots, commercial plots, agricultural land, industrial land, and investment parcels located in Dholera SIR and surrounding growth corridors.",
+              },
+              {
+                q: "How is the expected total price calculated on this form?",
+                a: "The form automatically multiplies your land size in square yards by your expected price per square yard, and our team reviews current TP-wise market demand before connecting with buyers.",
+              },
+              {
+                q: "Do I need NA approval or clear title before submitting my land details?",
+                a: "Both Ready NA and Applied NA properties can be submitted. Sharing your NA status and Town Planning (TP) zone helps our land advisory team match your property with the right buyers.",
+              },
+              {
+                q: "Which Dholera SIR Town Planning (TP) schemes do you cover?",
+                a: "We assist property owners across TP 1, TP 2, TP 3, TP 4, TP 5, TP 6, and adjacent Dholera SIR activation and investment zones.",
+              },
+            ].map((faq) => (
+              <article
+                key={faq.q}
+                className="rounded-2xl border border-gray-200 bg-gray-50/70 p-6"
+              >
+                <h3 className="text-base font-bold text-[#043927]">
+                  {faq.q}
+                </h3>
+                <p className="mt-2 text-sm leading-6 text-gray-600">
+                  {faq.a}
+                </p>
+              </article>
+            ))}
           </div>
         </div>
       </section>
@@ -1567,6 +1670,7 @@ function FormField({
 ============================================================ */
 
 function SelectField({
+  id,
   label,
   value,
   options,
@@ -1575,6 +1679,7 @@ function SelectField({
   error,
   onChange,
 }: {
+  id: string;
   label: string;
   value: string;
   options: {
@@ -1589,7 +1694,10 @@ function SelectField({
   return (
     <div>
 
-      <label className="mb-2 block text-sm font-semibold text-[#111111]">
+      <label
+        htmlFor={id}
+        className="mb-2 block text-sm font-semibold text-[#111111]"
+      >
 
         {label}
 
@@ -1604,6 +1712,7 @@ function SelectField({
       <div className="relative">
 
         <select
+          id={id}
           value={value}
           onChange={(e) =>
             onChange(e.target.value)
