@@ -8,15 +8,19 @@ import {
   ChevronDown,
   Home,
   LandPlot,
+  Loader2,
   MapPin,
   MessageSquare,
   Phone,
   Send,
   ShieldCheck,
   TrendingUp,
+  X,
 } from "lucide-react";
 
-import { FormEvent, useState } from "react";
+import { FormEvent, useEffect, useState } from "react";
+
+import API_URL from "@/lib/api";
 
 /* ============================================================
    CURRENCY FORMATTER
@@ -40,6 +44,28 @@ export default function SellYourLandPage() {
   const [tp, setTp] = useState("");
 
   const [formSubmitted, setFormSubmitted] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const [submitError, setSubmitError] = useState("");
+  const [showSuccessPopup, setShowSuccessPopup] = useState(false);
+  const [submittedSummary, setSubmittedSummary] = useState<{
+    name: string;
+    landType: string;
+    location: string;
+    expectedPrice: string;
+  } | null>(null);
+
+  useEffect(() => {
+    if (!showSuccessPopup) return;
+
+    function handleKeyDown(event: KeyboardEvent) {
+      if (event.key === "Escape") {
+        setShowSuccessPopup(false);
+      }
+    }
+
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [showSuccessPopup]);
 
   const [form, setForm] = useState({
     name: "",
@@ -135,10 +161,13 @@ export default function SellYourLandPage() {
      HANDLE SUBMIT
   ========================================================== */
 
-  function handleSubmit(
+  async function handleSubmit(
     e: FormEvent<HTMLFormElement>
   ) {
     e.preventDefault();
+
+    setSubmitError("");
+    setFormSubmitted(false);
 
     const newErrors: Record<string, string> = {};
 
@@ -233,6 +262,9 @@ export default function SellYourLandPage() {
       Object.keys(newErrors).length > 0
     ) {
       setErrors(newErrors);
+      setSubmitError(
+        "Please fill in all required fields highlighted above before submitting."
+      );
       return;
     }
 
@@ -250,37 +282,122 @@ export default function SellYourLandPage() {
 
     /* ========================================================
        BACKEND INTEGRATION
-
-       IMPORTANT:
-       The backend should recalculate this value
-       before saving the enquiry.
     ======================================================== */
 
-    console.log("Land Listing:", {
-      ...form,
-      expectedPrice:
-        calculatedExpectedPrice,
-      land_type: landType,
-      na_status: naStatus,
-      tp,
-      land_size_sq_yard: landSize,
-      price_per_sq_yard: pricePerSqYard,
-      calculated_total_price:
-        calculatedTotal,
-    });
+    try {
+      setSubmitting(true);
 
-    setForm((previous) => ({
-      ...previous,
-      expectedPrice:
-        calculatedExpectedPrice,
-    }));
+      const response = await fetch(
+        `${API_URL}/api/sell-properties`,
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Accept: "application/json",
+          },
+          body: JSON.stringify({
+            name: form.name.trim(),
+            phone: form.phone.trim(),
+            email: form.email.trim() || null,
+            land_type: landType,
+            location: form.location.trim(),
+            land_size: landSize,
+            price_per_sq_yard: pricePerSqYard,
+            na_status: naStatus,
+            tp,
+            message: form.message.trim() || null,
+          }),
+        }
+      );
 
-    setFormSubmitted(true);
+      let data = await response.json().catch(() => null);
 
-    window.scrollTo({
-      top: 0,
-      behavior: "smooth",
-    });
+      if (response.status === 404) {
+        // Fallback to /api/inquiries if the deployed backend doesn't have /api/sell-properties yet
+        const fallbackMessage = [
+          "Sell Your Property Submission",
+          `Land Type: ${landType}`,
+          `Location: ${form.location.trim()}`,
+          `Land Size: ${landSize} Sq. Yard`,
+          `Price / Sq. Yard: ₹${pricePerSqYard.toLocaleString("en-IN")}`,
+          `Expected Total Price: ${calculatedExpectedPrice}`,
+          `NA Status: ${naStatus}`,
+          `TP: TP ${tp}`,
+          form.message.trim()
+            ? `Additional Info: ${form.message.trim()}`
+            : null,
+        ]
+          .filter(Boolean)
+          .join("\n");
+
+        const fallbackRes = await fetch(`${API_URL}/api/inquiries`, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Accept: "application/json",
+          },
+          body: JSON.stringify({
+            name: form.name.trim(),
+            phone: form.phone.trim(),
+            email: form.email.trim() || null,
+            city: form.location.trim(),
+            message: fallbackMessage,
+          }),
+        });
+
+        data = await fallbackRes.json().catch(() => null);
+
+        if (!fallbackRes.ok) {
+          throw new Error(
+            data?.detail ||
+              "Unable to submit land details. Please try again."
+          );
+        }
+      } else if (!response.ok) {
+        throw new Error(
+          data?.detail ||
+            "Unable to submit land details. Please try again."
+        );
+      }
+
+      const serverTotal =
+        typeof data?.expected_total_price === "number"
+          ? formatIndianCurrency(data.expected_total_price)
+          : calculatedExpectedPrice;
+
+      setSubmittedSummary({
+        name: form.name.trim(),
+        landType,
+        location: form.location.trim(),
+        expectedPrice: serverTotal,
+      });
+
+      setForm({
+        name: "",
+        phone: "",
+        email: "",
+        location: "",
+        landSize: "",
+        pricePerSqYard: "",
+        expectedPrice: "",
+        message: "",
+      });
+      setLandType("");
+      setNaStatus("");
+      setTp("");
+      setErrors({});
+      setFormSubmitted(true);
+      setShowSuccessPopup(true);
+    } catch (error) {
+      console.error("Sell property submit error:", error);
+      setSubmitError(
+        error instanceof Error
+          ? error.message
+          : "Unable to submit land details. Please try again."
+      );
+    } finally {
+      setSubmitting(false);
+    }
   }
 
   return (
@@ -925,17 +1042,34 @@ export default function SellYourLandPage() {
 
                 </div>
 
+                {/* SUBMIT ERROR */}
+
+                {submitError && (
+                  <div className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+                    {submitError}
+                  </div>
+                )}
+
                 {/* SUBMIT */}
 
                 <div className="pt-2">
 
                   <button
                     type="submit"
-                    className="group inline-flex w-full items-center justify-center gap-2 rounded-lg bg-[#043927] px-6 py-4 text-sm font-semibold text-white transition-all duration-300 hover:-translate-y-0.5 hover:bg-[#032d20] sm:w-auto"
+                    disabled={submitting}
+                    className="group inline-flex w-full items-center justify-center gap-2 rounded-lg bg-[#043927] px-6 py-4 text-sm font-semibold text-white transition-all duration-300 hover:-translate-y-0.5 hover:bg-[#032d20] disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto"
                   >
-                    Submit Land Details
-
-                    <Send className="h-4 w-4 transition-transform duration-300 group-hover:translate-x-1" />
+                    {submitting ? (
+                      <>
+                        <Loader2 className="h-4 w-4 animate-spin" />
+                        Submitting...
+                      </>
+                    ) : (
+                      <>
+                        Submit Land Details
+                        <Send className="h-4 w-4 transition-transform duration-300 group-hover:translate-x-1" />
+                      </>
+                    )}
                   </button>
 
                   <p className="mt-3 text-xs leading-5 text-gray-400">
@@ -1269,6 +1403,87 @@ export default function SellYourLandPage() {
 
         </div>
       </section>
+
+      {/* ======================================================
+          SUCCESS POPUP MODAL
+      ======================================================= */}
+
+      {showSuccessPopup && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="sell-property-success-title"
+          className="fixed inset-0 z-[1200] flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm"
+          onClick={() => setShowSuccessPopup(false)}
+        >
+          <div
+            className="relative w-full max-w-md rounded-3xl border border-[#C9A45C]/40 bg-white p-7 text-center shadow-2xl sm:p-9"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <button
+              type="button"
+              onClick={() => setShowSuccessPopup(false)}
+              aria-label="Close popup"
+              className="absolute right-4 top-4 rounded-full p-2 text-gray-400 transition hover:bg-gray-100 hover:text-gray-700"
+            >
+              <X className="h-5 w-5" />
+            </button>
+
+            <div className="mx-auto mb-5 flex h-16 w-16 items-center justify-center rounded-full bg-[#043927] text-[#C9A45C] shadow-md">
+              <CheckCircle2 className="h-8 w-8" />
+            </div>
+
+            <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#C9A45C]">
+              Property Listing Received
+            </p>
+
+            <h3
+              id="sell-property-success-title"
+              className="mt-2 text-2xl font-bold text-[#043927]"
+            >
+              {submittedSummary?.name
+                ? `Thank You, ${submittedSummary.name}!`
+                : "Land Details Submitted!"}
+            </h3>
+
+            <p className="mt-3 text-sm leading-6 text-gray-600">
+              Your property details have been saved and sent to our team for
+              review. We will connect with you shortly.
+            </p>
+
+            {submittedSummary && (
+              <div className="mt-5 rounded-2xl border border-gray-100 bg-gray-50 p-4 text-left text-xs text-gray-600 space-y-1.5">
+                <div className="flex justify-between gap-2">
+                  <span>Land Type</span>
+                  <span className="font-semibold text-[#111111]">
+                    {submittedSummary.landType}
+                  </span>
+                </div>
+                <div className="flex justify-between gap-2">
+                  <span>Location</span>
+                  <span className="font-semibold text-[#111111] truncate">
+                    {submittedSummary.location}
+                  </span>
+                </div>
+                <div className="flex justify-between gap-2">
+                  <span>Estimated Total</span>
+                  <span className="font-semibold text-[#043927]">
+                    {submittedSummary.expectedPrice}
+                  </span>
+                </div>
+              </div>
+            )}
+
+            <button
+              type="button"
+              onClick={() => setShowSuccessPopup(false)}
+              className="mt-7 inline-flex w-full items-center justify-center rounded-full bg-[#043927] px-6 py-3.5 text-sm font-semibold text-white transition hover:bg-[#C9A45C] hover:text-[#111111]"
+            >
+              Done
+            </button>
+          </div>
+        </div>
+      )}
 
     </main>
   );

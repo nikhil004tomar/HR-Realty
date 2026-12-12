@@ -16,6 +16,7 @@ import {
   RefreshCw,
   BriefcaseBusiness,
   Images,
+  LandPlot,
 } from "lucide-react";
 
 import {
@@ -51,6 +52,10 @@ interface CareerApplication {
   id: number;
 }
 
+interface SellProperty {
+  id: number;
+}
+
 export default function AdminDashboard() {
   const router = useRouter();
 
@@ -67,6 +72,9 @@ export default function AdminDashboard() {
     useState(0);
 
   const [careerApplicationCount, setCareerApplicationCount] =
+    useState(0);
+
+  const [sellPropertyCount, setSellPropertyCount] =
     useState(0);
 
   const [loading, setLoading] =
@@ -173,6 +181,28 @@ export default function AdminDashboard() {
             ? careerApplications.length
             : 0
         );
+
+        // ------------------------------------------------------
+        // SELL PROPERTY REQUESTS
+        // ------------------------------------------------------
+
+        try {
+          const sellProperties =
+            await apiRequest<SellProperty[]>(
+              "/api/sell-properties",
+              {
+                authenticated: true,
+              }
+            );
+
+          setSellPropertyCount(
+            Array.isArray(sellProperties)
+              ? sellProperties.length
+              : 0
+          );
+        } catch {
+          setSellPropertyCount(0);
+        }
 
       } catch (error) {
         console.error(
@@ -334,7 +364,7 @@ export default function AdminDashboard() {
         {/* STAT CARDS */}
         {/* ================================================= */}
 
-        <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-5">
+        <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-6">
 
           {/* ================================================= */}
           {/* PROJECTS */}
@@ -486,6 +516,46 @@ export default function AdminDashboard() {
               <div className="rounded-xl bg-gray-100 p-3">
 
                 <BriefcaseBusiness
+                  size={24}
+                  className="text-[#043927]"
+                />
+
+              </div>
+
+            </div>
+
+          </button>
+
+          {/* ================================================= */}
+          {/* SELL PROPERTY REQUESTS */}
+          {/* ================================================= */}
+
+          <button
+            onClick={() =>
+              router.push(
+                "/admin/sell-properties"
+              )
+            }
+            className="rounded-2xl bg-white p-6 text-left shadow-sm transition hover:-translate-y-1 hover:shadow-md"
+          >
+
+            <div className="flex items-center justify-between">
+
+              <div>
+
+                <p className="text-sm text-gray-500">
+                  Sell Properties
+                </p>
+
+                <p className="mt-2 text-3xl font-bold text-gray-900">
+                  {sellPropertyCount}
+                </p>
+
+              </div>
+
+              <div className="rounded-xl bg-gray-100 p-3">
+
+                <LandPlot
                   size={24}
                   className="text-[#043927]"
                 />
@@ -725,6 +795,26 @@ export default function AdminDashboard() {
               onClick={() =>
                 router.push(
                   "/admin/gallery"
+                )
+              }
+            />
+
+            {/* ================================================= */}
+            {/* SELL PROPERTY REQUESTS */}
+            {/* ================================================= */}
+
+            <ManagementCard
+              icon={
+                <LandPlot
+                  size={25}
+                  className="text-[#043927]"
+                />
+              }
+              title="Sell Properties"
+              description="Review and manage land & property sale requests."
+              onClick={() =>
+                router.push(
+                  "/admin/sell-properties"
                 )
               }
             />

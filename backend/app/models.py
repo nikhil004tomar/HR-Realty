@@ -4,6 +4,7 @@ from sqlalchemy import (
     Boolean,
     DateTime,
     Enum,
+    Float,
     ForeignKey,
     Integer,
     JSON,
@@ -494,6 +495,7 @@ class TeamMember(Base):
         nullable=False,
     )
 
+
 class SiteMap(Base):
     __tablename__ = "site_maps"
 
@@ -888,6 +890,99 @@ class GalleryItem(Base):
         Integer,
         default=0,
         nullable=False,
+    )
+
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime,
+        default=datetime.utcnow,
+        nullable=False,
+    )
+
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime,
+        default=datetime.utcnow,
+        onupdate=datetime.utcnow,
+        nullable=False,
+    )
+
+
+# ============================================================
+# SELL PROPERTY
+# ============================================================
+
+class SellProperty(Base):
+    __tablename__ = "sell_properties"
+
+    id: Mapped[int] = mapped_column(
+        Integer,
+        primary_key=True,
+        autoincrement=True,
+    )
+
+    name: Mapped[str] = mapped_column(
+        String(150),
+        nullable=False,
+    )
+
+    phone: Mapped[str] = mapped_column(
+        String(30),
+        nullable=False,
+    )
+
+    email: Mapped[str | None] = mapped_column(
+        String(255),
+        nullable=True,
+    )
+
+    land_type: Mapped[str] = mapped_column(
+        String(120),
+        nullable=False,
+    )
+
+    location: Mapped[str] = mapped_column(
+        String(255),
+        nullable=False,
+    )
+
+    land_size: Mapped[float] = mapped_column(
+        Float,
+        nullable=False,
+    )
+
+    price_per_sq_yard: Mapped[float] = mapped_column(
+        Float,
+        nullable=False,
+    )
+
+    expected_total_price: Mapped[float] = mapped_column(
+        Float,
+        nullable=False,
+    )
+
+    na_status: Mapped[str] = mapped_column(
+        String(80),
+        nullable=False,
+    )
+
+    tp: Mapped[str] = mapped_column(
+        String(80),
+        nullable=False,
+    )
+
+    message: Mapped[str | None] = mapped_column(
+        Text,
+        nullable=True,
+    )
+
+    status: Mapped[str] = mapped_column(
+        String(50),
+        default="new",
+        nullable=False,
+    )
+
+    admin_notes: Mapped[str | None] = mapped_column(
+        Text,
+        nullable=True,
     )
 
     created_at: Mapped[datetime] = mapped_column(

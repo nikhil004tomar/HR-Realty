@@ -9,7 +9,7 @@ export default function ProjectsHero() {
       <div className="relative z-10 flex h-full items-center">
         <div className="mx-auto w-full max-w-7xl px-6 lg:px-8">
           <p className="mb-3 text-sm font-medium uppercase tracking-[0.25em] text-[#b2965d]">
-            SmartHomes Infrastructure
+            HR REALTY INTERNATIONAL PRIVATE LIMITED
           </p>
 
           <h1 className="text-4xl font-semibold text-white md:text-6xl">

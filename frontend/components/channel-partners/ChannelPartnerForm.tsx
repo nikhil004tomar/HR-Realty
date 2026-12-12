@@ -1,12 +1,14 @@
 "use client";
 
-import { FormEvent, useState } from "react";
+import { FormEvent, useEffect, useState } from "react";
 import {
   User,
   Building2,
   BriefcaseBusiness,
   Users,
   ArrowRight,
+  CheckCircle2,
+  X,
 } from "lucide-react";
 
 import API_URL from "@/lib/api";
@@ -15,6 +17,21 @@ export default function ChannelPartnerForm() {
   const [loading, setLoading] = useState(false);
   const [success, setSuccess] = useState("");
   const [error, setError] = useState("");
+  const [showSuccessPopup, setShowSuccessPopup] = useState(false);
+  const [submittedName, setSubmittedName] = useState("");
+
+  useEffect(() => {
+    if (!showSuccessPopup) return;
+
+    function handleKeyDown(event: KeyboardEvent) {
+      if (event.key === "Escape") {
+        setShowSuccessPopup(false);
+      }
+    }
+
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [showSuccessPopup]);
 
   async function handleSubmit(
     e: FormEvent<HTMLFormElement>
@@ -235,6 +252,8 @@ export default function ChannelPartnerForm() {
       setSuccess(
         "Your Channel Partner application has been submitted successfully!"
       );
+      setSubmittedName(payload.name);
+      setShowSuccessPopup(true);
 
       form.reset();
     } catch (error) {
@@ -582,6 +601,66 @@ export default function ChannelPartnerForm() {
         </form>
 
       </div>
+
+      {/* =====================================================
+          SUCCESS POPUP MODAL
+      ===================================================== */}
+
+      {showSuccessPopup && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="channel-partner-success-title"
+          className="fixed inset-0 z-[1200] flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm"
+          onClick={() => setShowSuccessPopup(false)}
+        >
+          <div
+            className="relative w-full max-w-md rounded-3xl border border-[#b2965d]/30 bg-white p-7 text-center shadow-2xl sm:p-9"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <button
+              type="button"
+              onClick={() => setShowSuccessPopup(false)}
+              aria-label="Close popup"
+              className="absolute right-4 top-4 rounded-full p-2 text-gray-400 transition hover:bg-gray-100 hover:text-gray-700"
+            >
+              <X size={20} />
+            </button>
+
+            <div className="mx-auto mb-5 flex h-16 w-16 items-center justify-center rounded-full bg-[#043927] text-[#b2965d] shadow-md">
+              <CheckCircle2 size={34} />
+            </div>
+
+            <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#b2965d]">
+              Application Submitted
+            </p>
+
+            <h3
+              id="channel-partner-success-title"
+              className="mt-2 text-2xl font-semibold text-[#043927]"
+            >
+              {submittedName
+                ? `Thank You, ${submittedName}!`
+                : "Thank You for Applying!"}
+            </h3>
+
+            <p className="mt-3 text-sm leading-6 text-gray-600">
+              {success ||
+                "Your Channel Partner application has been submitted successfully."}{" "}
+              Our partnership team will review your details and contact you
+              shortly.
+            </p>
+
+            <button
+              type="button"
+              onClick={() => setShowSuccessPopup(false)}
+              className="mt-7 inline-flex w-full items-center justify-center rounded-full bg-[#043927] px-6 py-3.5 text-sm font-semibold text-white transition hover:bg-[#b2965d] hover:text-[#043927]"
+            >
+              Done
+            </button>
+          </div>
+        </div>
+      )}
 
     </section>
   );

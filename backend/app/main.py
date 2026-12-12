@@ -31,6 +31,9 @@ from .routes.connectivity import (
     router as connectivity_router,
 )
 from .routes.gallery import router as gallery_router
+from .routes.sell_properties import (
+    router as sell_properties_router,
+)
 
 
 # ============================================================
@@ -50,6 +53,7 @@ from .models import (
     Connectivity,
     ConnectivityImage,
     GalleryItem,
+    SellProperty,
 )
 
 
@@ -147,6 +151,13 @@ app.mount(
 
 app.include_router(
     gallery_router
+)
+# ------------------------------------------------------------
+# SELL PROPERTIES
+# ------------------------------------------------------------
+
+app.include_router(
+    sell_properties_router
 )
 # ------------------------------------------------------------
 # MAPS

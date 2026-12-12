@@ -22,7 +22,7 @@ export default function GalleryCTA() {
 
       <div className="mt-10 flex flex-wrap items-center justify-center gap-4">
         <Link
-          href="/contact"
+          href="/#contact"
           className="inline-flex items-center gap-3 border border-[#C9A45C] bg-[#C9A45C] px-8 py-4 text-xs font-semibold uppercase tracking-widest text-[#043927] transition hover:bg-transparent hover:text-white"
         >
           Connect With Us

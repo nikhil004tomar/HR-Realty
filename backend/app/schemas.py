@@ -739,3 +739,84 @@ class GalleryItemResponse(BaseModel):
     created_at: datetime
 
     updated_at: datetime
+
+
+# ============================================================
+# SELL PROPERTY CREATE
+# ============================================================
+
+class SellPropertyCreate(BaseModel):
+
+    name: str
+
+    phone: str
+
+    email: str | None = None
+
+    land_type: str
+
+    location: str
+
+    land_size: float
+
+    price_per_sq_yard: float
+
+    na_status: str
+
+    tp: str
+
+    message: str | None = None
+
+
+# ============================================================
+# SELL PROPERTY UPDATE
+# ============================================================
+
+class SellPropertyUpdate(BaseModel):
+
+    status: str | None = None
+
+    admin_notes: str | None = None
+
+
+# ============================================================
+# SELL PROPERTY RESPONSE
+# ============================================================
+
+class SellPropertyResponse(BaseModel):
+
+    model_config = ConfigDict(
+        from_attributes=True
+    )
+
+    id: int
+
+    name: str
+
+    phone: str
+
+    email: str | None
+
+    land_type: str
+
+    location: str
+
+    land_size: float
+
+    price_per_sq_yard: float
+
+    expected_total_price: float
+
+    na_status: str
+
+    tp: str
+
+    message: str | None
+
+    status: str
+
+    admin_notes: str | None
+
+    created_at: datetime
+
+    updated_at: datetime
