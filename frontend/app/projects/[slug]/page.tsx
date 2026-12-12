@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import ProjectEnquiryForm from "@/components/projects/ProjectEnquiryForm";
+import ProjectLayoutPlan from "@/components/projects/layout-plan/ProjectLayoutPlan";
 import {
   ArrowLeft,
   ArrowRight,
@@ -572,6 +573,18 @@ export default async function ProjectDetailPage({
         </div>
 
       </section>
+
+
+      {/* ======================================================
+          LAYOUT PLAN
+      ====================================================== */}
+
+      <ProjectLayoutPlan
+        projectId={project.id}
+        projectTitle={project.title}
+        projectSlug={project.slug}
+        mode="viewer"
+      />
 
 
       {/* ======================================================

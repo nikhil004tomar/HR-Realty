@@ -126,6 +126,77 @@ class Project(Base):
         order_by="ProjectImage.sort_order"
     )
 
+    # One Project -> Optional Interactive Layout Plan
+    layout_plan: Mapped["ProjectLayoutPlan | None"] = relationship(
+        "ProjectLayoutPlan",
+        back_populates="project",
+        cascade="all, delete-orphan",
+        uselist=False,
+    )
+
+
+# ============================================================
+# PROJECT LAYOUT PLAN
+# ============================================================
+
+class ProjectLayoutPlan(Base):
+    __tablename__ = "project_layout_plans"
+
+    id: Mapped[int] = mapped_column(
+        Integer,
+        primary_key=True,
+        autoincrement=True,
+    )
+
+    project_id: Mapped[int] = mapped_column(
+        ForeignKey(
+            "projects.id",
+            ondelete="CASCADE",
+        ),
+        unique=True,
+        nullable=False,
+        index=True,
+    )
+
+    plan_image_url: Mapped[str] = mapped_column(
+        String(1000),
+        nullable=False,
+    )
+
+    plan_width: Mapped[int] = mapped_column(
+        Integer,
+        nullable=False,
+    )
+
+    plan_height: Mapped[int] = mapped_column(
+        Integer,
+        nullable=False,
+    )
+
+    plots: Mapped[list] = mapped_column(
+        JSON,
+        default=list,
+        nullable=False,
+    )
+
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime,
+        default=datetime.utcnow,
+        nullable=False,
+    )
+
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime,
+        default=datetime.utcnow,
+        onupdate=datetime.utcnow,
+        nullable=False,
+    )
+
+    project: Mapped["Project"] = relationship(
+        "Project",
+        back_populates="layout_plan",
+    )
+
 
 # ============================================================
 # PROJECT IMAGE

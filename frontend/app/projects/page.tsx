@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import ProjectsHero from "@/components/projects/ProjectsHero";
 import ProjectsGrid from "@/components/projects/ProjectsGrid";
 import ProjectsIntro from "@/components/projects/ProjectsIntro";
+import ProjectLayoutPlan from "@/components/projects/layout-plan/ProjectLayoutPlan";
 
 const SITE_URL = "https://www.thehrrealty.com";
 
@@ -105,6 +106,11 @@ export default function ProjectsPage() {
         <div>
           <ProjectsGrid />
         </div>
+        <ProjectLayoutPlan
+          projectTitle="Dholera Metro City — Sample Township"
+          projectSlug="sample-dholera-metro-city"
+          mode="viewer"
+        />
         <ProjectsIntro />
       </main>
     </>

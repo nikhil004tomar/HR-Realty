@@ -14,6 +14,7 @@ import {
 import {
   ArrowLeft,
   Image,
+  Layers,
   Save,
 } from "lucide-react";
 
@@ -445,21 +446,39 @@ export default function EditProjectPage() {
           </div>
 
 
-          <button
-            type="button"
-            onClick={() =>
-              router.push(
-                `/admin/projects/${projectId}/images`
-              )
-            }
-            className="hidden items-center gap-2 rounded-lg border px-4 py-2 text-sm font-medium transition hover:bg-gray-100 sm:flex"
-          >
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() =>
+                router.push(
+                  `/admin/projects/${projectId}/layout-plan`
+                )
+              }
+              className="hidden items-center gap-2 rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-2 text-sm font-medium text-emerald-800 transition hover:bg-emerald-100 sm:flex"
+            >
 
-            <Image size={17} />
+              <Layers size={17} />
 
-            Manage Images
+              Layout Plan
 
-          </button>
+            </button>
+
+            <button
+              type="button"
+              onClick={() =>
+                router.push(
+                  `/admin/projects/${projectId}/images`
+                )
+              }
+              className="hidden items-center gap-2 rounded-lg border px-4 py-2 text-sm font-medium transition hover:bg-gray-100 sm:flex"
+            >
+
+              <Image size={17} />
+
+              Manage Images
+
+            </button>
+          </div>
 
         </div>
 

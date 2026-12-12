@@ -1,5 +1,9 @@
+import base64
+from datetime import datetime
 from pathlib import Path
+import re
 import shutil
+from urllib.parse import unquote
 
 from fastapi import (
     APIRouter,
@@ -14,10 +18,12 @@ from sqlalchemy.orm import Session, selectinload
 
 from ..auth import get_current_admin
 from ..database import get_db, UPLOAD_PATH
-from ..models import Admin, Project, ProjectImage
+from ..models import Admin, Project, ProjectImage, ProjectLayoutPlan
 from ..schemas import (
     ProjectCreate,
     ProjectImageResponse,
+    ProjectLayoutPlanResponse,
+    ProjectLayoutPlanUpsert,
     ProjectResponse,
     ProjectUpdate,
 )
@@ -669,4 +675,184 @@ def delete_project_image(
 
     db.commit()
 
+    return None
+
+
+# ============================================================
+# HELPER — SAVE LAYOUT PLAN IMAGE DATA URL
+# ============================================================
+
+def _save_layout_plan_image(
+    project_slug: str,
+    data_url: str,
+) -> str:
+    base64_match = re.match(
+        r"^data:image/(png|jpeg|jpg|webp|svg\+xml);base64,(.+)$",
+        data_url,
+        flags=re.DOTALL,
+    )
+
+    project_dir = UPLOAD_PATH / "projects" / project_slug
+    project_dir.mkdir(parents=True, exist_ok=True)
+
+    if base64_match:
+        mime_ext = base64_match.group(1)
+        ext = "svg" if mime_ext == "svg+xml" else ("jpg" if mime_ext == "jpeg" else mime_ext)
+        raw_bytes = base64.b64decode(base64_match.group(2))
+        filename = f"layout-plan.{ext}"
+        (project_dir / filename).write_bytes(raw_bytes)
+        version = int(datetime.utcnow().timestamp())
+        return f"/uploads/projects/{project_slug}/{filename}?v={version}"
+
+    if data_url.startswith("data:image/svg+xml;charset=utf-8,"):
+        svg_text = unquote(
+            data_url.removeprefix("data:image/svg+xml;charset=utf-8,")
+        )
+        filename = "layout-plan.svg"
+        (project_dir / filename).write_text(svg_text, encoding="utf-8")
+        version = int(datetime.utcnow().timestamp())
+        return f"/uploads/projects/{project_slug}/{filename}?v={version}"
+
+    raise HTTPException(
+        status_code=400,
+        detail="Unsupported layout plan image format.",
+    )
+
+
+# ============================================================
+# GET PROJECT LAYOUT PLAN
+# PUBLIC (VIEWER)
+# ============================================================
+
+@router.get(
+    "/{project_id}/layout-plan",
+    response_model=ProjectLayoutPlanResponse,
+)
+def get_project_layout_plan(
+    project_id: int,
+    db: Session = Depends(get_db),
+):
+    plan = db.scalar(
+        select(ProjectLayoutPlan).where(
+            ProjectLayoutPlan.project_id == project_id
+        )
+    )
+
+    if not plan:
+        raise HTTPException(
+            status_code=404,
+            detail="Layout plan not found",
+        )
+
+    return plan
+
+
+# ============================================================
+# SAVE / UPDATE PROJECT LAYOUT PLAN
+# ADMIN ONLY
+# ============================================================
+
+@router.put(
+    "/{project_id}/layout-plan",
+    response_model=ProjectLayoutPlanResponse,
+)
+def upsert_project_layout_plan(
+    project_id: int,
+    payload: ProjectLayoutPlanUpsert,
+    db: Session = Depends(get_db),
+    current_admin: Admin = Depends(get_current_admin),
+):
+    project = db.get(Project, project_id)
+    if not project:
+        raise HTTPException(
+            status_code=404,
+            detail="Project not found",
+        )
+
+    if payload.plan_width <= 0 or payload.plan_height <= 0:
+        raise HTTPException(
+            status_code=400,
+            detail="Plan dimensions must be positive.",
+        )
+
+    existing = db.scalar(
+        select(ProjectLayoutPlan).where(
+            ProjectLayoutPlan.project_id == project_id
+        )
+    )
+
+    resolved_url = (payload.plan_image_url or "").strip()
+
+    if payload.plan_image_data_url:
+        resolved_url = _save_layout_plan_image(
+            project.slug,
+            payload.plan_image_data_url,
+        )
+    elif resolved_url.startswith("data:image/"):
+        resolved_url = _save_layout_plan_image(
+            project.slug,
+            resolved_url,
+        )
+
+    if not resolved_url and existing:
+        resolved_url = existing.plan_image_url
+
+    if not resolved_url:
+        raise HTTPException(
+            status_code=400,
+            detail="Layout plan image is required.",
+        )
+
+    serialized_plots = [plot.model_dump() for plot in payload.plots]
+
+    if existing:
+        existing.plan_image_url = resolved_url
+        existing.plan_width = payload.plan_width
+        existing.plan_height = payload.plan_height
+        existing.plots = serialized_plots
+        db.commit()
+        db.refresh(existing)
+        return existing
+
+    plan = ProjectLayoutPlan(
+        project_id=project_id,
+        plan_image_url=resolved_url,
+        plan_width=payload.plan_width,
+        plan_height=payload.plan_height,
+        plots=serialized_plots,
+    )
+    db.add(plan)
+    db.commit()
+    db.refresh(plan)
+    return plan
+
+
+# ============================================================
+# DELETE PROJECT LAYOUT PLAN
+# ADMIN ONLY
+# ============================================================
+
+@router.delete(
+    "/{project_id}/layout-plan",
+    status_code=204,
+)
+def delete_project_layout_plan(
+    project_id: int,
+    db: Session = Depends(get_db),
+    current_admin: Admin = Depends(get_current_admin),
+):
+    plan = db.scalar(
+        select(ProjectLayoutPlan).where(
+            ProjectLayoutPlan.project_id == project_id
+        )
+    )
+
+    if not plan:
+        raise HTTPException(
+            status_code=404,
+            detail="Layout plan not found",
+        )
+
+    db.delete(plan)
+    db.commit()
     return None

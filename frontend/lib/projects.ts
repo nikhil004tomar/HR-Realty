@@ -82,6 +82,48 @@ export interface Project {
 }
 
 
+export const SAMPLE_PROJECT: Project = {
+  id: 1,
+  slug: "sample-dholera-metro-city",
+  title: "Dholera Metro City — Sample Township",
+  status: "Booking Open",
+  location: "Dholera SIR, Gujarat",
+  price: "₹25.00 Lac onwards",
+  plot_size: "150 - 250 Sq. Yd.",
+  property_type: "Residential Plot",
+  possession: "Ready",
+  description:
+    "Sample NA/NOC/Title-Clear plotted development in Dholera Special Investment Region (SIR) featuring 18m Main Village Road connectivity, 12m Cross Over Road, 7.5m internal paved roads, landscaped central park, and ready-to-explore interactive layout plan.",
+  highlights: [
+    "NA / NOC / Title Clear",
+    "12m Cross Over Road",
+    "Near Dholera International Airport",
+    "Gated Township",
+    "Landscaped Central Park",
+  ],
+  amenities: [
+    "Club House",
+    "Landscaped Park",
+    "24x7 Security",
+    "Internal Paved Roads",
+    "Street Lights",
+    "Water Supply",
+  ],
+  map_url:
+    "https://www.google.com/maps?q=Dholera%20SIR%20Gujarat&output=embed",
+  is_published: true,
+  images: [
+    {
+      id: 1,
+      project_id: 1,
+      image_url: "/images/bulk-land/index5.webp",
+      alt_text: "Dholera Metro City Sample Township",
+      sort_order: 1,
+    },
+  ],
+};
+
+
 /* ============================================================
    IMAGE URL
 ============================================================ */
@@ -126,6 +168,14 @@ export function getImageUrl(
     imageUrl.startsWith("http://") ||
     imageUrl.startsWith("https://")
   ) {
+    return imageUrl;
+  }
+
+
+  /*
+   * Local frontend public asset
+   */
+  if (imageUrl.startsWith("/images/")) {
     return imageUrl;
   }
 
@@ -213,20 +263,26 @@ export async function getProjects(): Promise<Project[]> {
     /*
      * Read JSON
      */
-    const data =
+    const raw =
       await response.json();
+
+    const data = Array.isArray(raw)
+      ? raw
+      : Array.isArray(raw?.value)
+        ? raw.value
+        : null;
 
 
     /*
      * Make sure response
      * is an array.
      */
-    if (!Array.isArray(data)) {
+    if (!data) {
 
       console.error(
         "Invalid projects response.",
         "Expected an array but received:",
-        data
+        raw
       );
 
       return [];
@@ -259,6 +315,10 @@ export async function getProjects(): Promise<Project[]> {
 export async function getProject(
   slug: string
 ): Promise<Project> {
+
+  if (slug === SAMPLE_PROJECT.slug) {
+    return SAMPLE_PROJECT;
+  }
 
   try {
 

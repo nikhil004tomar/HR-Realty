@@ -14,6 +14,7 @@ import ProjectEnquiryForm from "@/components/projects/ProjectEnquiryForm";
 import {
   getImageUrl,
   getProjects,
+  SAMPLE_PROJECT,
   type Project,
 } from "@/lib/projects";
 
@@ -170,13 +171,14 @@ export default function ProjectsGrid() {
         setLoading(true);
         const data = await getProjects();
         if (!mounted) return;
-        setProjects(
-          data.filter((project) => project.is_published === true)
+        const published = data.filter(
+          (project) => project.is_published === true
         );
+        setProjects(published.length > 0 ? published : [SAMPLE_PROJECT]);
       } catch (error) {
         console.error("ProjectsGrid: failed to load projects", error);
         if (mounted) {
-          setProjects([]);
+          setProjects([SAMPLE_PROJECT]);
         }
       } finally {
         if (mounted) {
@@ -993,6 +995,13 @@ export default function ProjectsGrid() {
                                   {project.images.length} Photos
                                 </span>
                               )}
+                              <Link
+                                href={`/projects/${project.slug}#layout-plan`}
+                                onClick={() => markProjectSeen(project.id)}
+                                className="rounded-full px-2 py-1 font-semibold bg-emerald-100 text-emerald-800 hover:bg-emerald-200 transition"
+                              >
+                                Layout Plan
+                              </Link>
                             </div>
                           </div>
 

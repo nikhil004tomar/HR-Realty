@@ -8,6 +8,7 @@ import {
   Building2,
   Edit,
   Eye,
+  Layers,
   Plus,
   Trash2,
 } from "lucide-react";
@@ -49,65 +50,43 @@ export default function ProjectsPage() {
     useState("");
 
 
-  // ==========================================================
-  // LOAD PROJECTS
-  // ==========================================================
+  useEffect(() => {
+    let active = true;
 
-  async function loadProjects() {
-
-    try {
-
-      setLoading(true);
-      setError("");
-
+    async function init() {
       const token = getToken();
-
       if (!token) {
-
-        router.replace(
-          "/admin/login"
-        );
-
+        router.replace("/admin/login");
         return;
       }
 
-
-      const data =
-        await apiRequest<Project[]>(
-          "/api/projects",
-          {
-            authenticated: true,
-          }
-        );
-
-
-      setProjects(data);
-
-    } catch (error) {
-
-      console.error(
-        "Failed to load projects:",
-        error
-      );
-
-      setError(
-        error instanceof Error
-          ? error.message
-          : "Failed to load projects"
-      );
-
-    } finally {
-
-      setLoading(false);
+      try {
+        const data = await apiRequest<Project[]>("/api/projects", {
+          authenticated: true,
+        });
+        if (active) {
+          setProjects(data);
+        }
+      } catch (err) {
+        console.error("Failed to load projects:", err);
+        if (active) {
+          setError(
+            err instanceof Error ? err.message : "Failed to load projects"
+          );
+        }
+      } finally {
+        if (active) {
+          setLoading(false);
+        }
+      }
     }
-  }
 
+    init();
 
-  useEffect(() => {
-
-    loadProjects();
-
-  }, []);
+    return () => {
+      active = false;
+    };
+  }, [router]);
 
 
   // ==========================================================
@@ -411,6 +390,24 @@ export default function ProjectsPage() {
                         <Edit size={17} />
 
                         Edit
+
+                      </button>
+
+
+                      {/* LAYOUT PLAN */}
+
+                      <button
+                        onClick={() =>
+                          router.push(
+                            `/admin/projects/${project.id}/layout-plan`
+                          )
+                        }
+                        className="flex items-center gap-2 rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-2 text-sm font-medium text-emerald-800 transition hover:bg-emerald-100"
+                      >
+
+                        <Layers size={17} />
+
+                        Layout Plan
 
                       </button>
 
