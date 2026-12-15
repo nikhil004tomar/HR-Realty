@@ -79,6 +79,22 @@ export interface Project {
   updated_at?: string | null;
 
   images: ProjectImage[];
+
+  layout_plan?: {
+    id?: number;
+    project_id?: number;
+    plan_image_url: string;
+    plan_width: number;
+    plan_height: number;
+    plots: {
+      id: string;
+      plotNumber: string;
+      points: { x: number; y: number }[];
+      areaSqYd: number;
+      status: "Available" | "On Hold" | "Sold";
+      roadFrontage: string;
+    }[];
+  } | null;
 }
 
 

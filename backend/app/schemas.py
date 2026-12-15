@@ -87,6 +87,48 @@ class ProjectImageResponse(BaseModel):
     created_at: datetime
 
 
+
+# ============================================================
+# PROJECT LAYOUT PLAN
+# ============================================================
+
+class LayoutPlanPoint(BaseModel):
+    x: float
+    y: float
+
+
+class LayoutPlanPlot(BaseModel):
+    id: str
+    plotNumber: str
+    points: list[LayoutPlanPoint]
+    areaSqYd: float
+    status: Literal["Available", "On Hold", "Sold"] = "Available"
+    roadFrontage: str = "7.5m Internal Road"
+
+
+class ProjectLayoutPlanUpsert(BaseModel):
+    plan_image_url: str | None = None
+    plan_image_data_url: str | None = None
+    plan_width: int
+    plan_height: int
+    plots: list[LayoutPlanPlot] = []
+
+
+class ProjectLayoutPlanResponse(BaseModel):
+    model_config = ConfigDict(
+        from_attributes=True
+    )
+
+    id: int
+    project_id: int
+    plan_image_url: str
+    plan_width: int
+    plan_height: int
+    plots: list[LayoutPlanPlot]
+    created_at: datetime
+    updated_at: datetime
+
+
 # ============================================================
 # PROJECT RESPONSE
 # ============================================================
@@ -129,50 +171,9 @@ class ProjectResponse(BaseModel):
 
     updated_at: datetime
 
-
-
-
-# ============================================================
-# PROJECT LAYOUT PLAN
-# ============================================================
-
-class LayoutPlanPoint(BaseModel):
-    x: float
-    y: float
-
-
-class LayoutPlanPlot(BaseModel):
-    id: str
-    plotNumber: str
-    points: list[LayoutPlanPoint]
-    areaSqYd: float
-    status: Literal["Available", "On Hold", "Sold"] = "Available"
-    roadFrontage: str = "7.5m Internal Road"
-
-
-class ProjectLayoutPlanUpsert(BaseModel):
-    plan_image_url: str | None = None
-    plan_image_data_url: str | None = None
-    plan_width: int
-    plan_height: int
-    plots: list[LayoutPlanPlot] = []
-
-
-class ProjectLayoutPlanResponse(BaseModel):
-    model_config = ConfigDict(
-        from_attributes=True
-    )
-
-    id: int
-    project_id: int
-    plan_image_url: str
-    plan_width: int
-    plan_height: int
-    plots: list[LayoutPlanPlot]
-    created_at: datetime
-    updated_at: datetime
-
     images: list[ProjectImageResponse] = []
+
+    layout_plan: ProjectLayoutPlanResponse | None = None
 
    # ============================================================
 # INQUIRY CREATE
@@ -228,49 +229,6 @@ class InquiryResponse(BaseModel):
 
     created_at: datetime
 
-    updated_at: datetime
-
-
-
-
-# ============================================================
-# PROJECT LAYOUT PLAN
-# ============================================================
-
-class LayoutPlanPoint(BaseModel):
-    x: float
-    y: float
-
-
-class LayoutPlanPlot(BaseModel):
-    id: str
-    plotNumber: str
-    points: list[LayoutPlanPoint]
-    areaSqYd: float
-    status: Literal["Available", "On Hold", "Sold"] = "Available"
-    roadFrontage: str = "7.5m Internal Road"
-
-
-class ProjectLayoutPlanUpsert(BaseModel):
-    plan_image_url: str | None = None
-    plan_image_data_url: str | None = None
-    plan_width: int
-    plan_height: int
-    plots: list[LayoutPlanPlot] = []
-
-
-class ProjectLayoutPlanResponse(BaseModel):
-    model_config = ConfigDict(
-        from_attributes=True
-    )
-
-    id: int
-    project_id: int
-    plan_image_url: str
-    plan_width: int
-    plan_height: int
-    plots: list[LayoutPlanPlot]
-    created_at: datetime
     updated_at: datetime
     # ============================================================
 # CHANNEL PARTNER CREATE
@@ -332,49 +290,6 @@ class ChannelPartnerResponse(BaseModel):
 
     created_at: datetime
 
-    updated_at: datetime
-
-
-
-
-# ============================================================
-# PROJECT LAYOUT PLAN
-# ============================================================
-
-class LayoutPlanPoint(BaseModel):
-    x: float
-    y: float
-
-
-class LayoutPlanPlot(BaseModel):
-    id: str
-    plotNumber: str
-    points: list[LayoutPlanPoint]
-    areaSqYd: float
-    status: Literal["Available", "On Hold", "Sold"] = "Available"
-    roadFrontage: str = "7.5m Internal Road"
-
-
-class ProjectLayoutPlanUpsert(BaseModel):
-    plan_image_url: str | None = None
-    plan_image_data_url: str | None = None
-    plan_width: int
-    plan_height: int
-    plots: list[LayoutPlanPlot] = []
-
-
-class ProjectLayoutPlanResponse(BaseModel):
-    model_config = ConfigDict(
-        from_attributes=True
-    )
-
-    id: int
-    project_id: int
-    plan_image_url: str
-    plan_width: int
-    plan_height: int
-    plots: list[LayoutPlanPlot]
-    created_at: datetime
     updated_at: datetime
 
     # ============================================================
@@ -495,49 +410,6 @@ class TestimonialResponse(BaseModel):
     updated_at: datetime
 
 
-
-
-# ============================================================
-# PROJECT LAYOUT PLAN
-# ============================================================
-
-class LayoutPlanPoint(BaseModel):
-    x: float
-    y: float
-
-
-class LayoutPlanPlot(BaseModel):
-    id: str
-    plotNumber: str
-    points: list[LayoutPlanPoint]
-    areaSqYd: float
-    status: Literal["Available", "On Hold", "Sold"] = "Available"
-    roadFrontage: str = "7.5m Internal Road"
-
-
-class ProjectLayoutPlanUpsert(BaseModel):
-    plan_image_url: str | None = None
-    plan_image_data_url: str | None = None
-    plan_width: int
-    plan_height: int
-    plots: list[LayoutPlanPlot] = []
-
-
-class ProjectLayoutPlanResponse(BaseModel):
-    model_config = ConfigDict(
-        from_attributes=True
-    )
-
-    id: int
-    project_id: int
-    plan_image_url: str
-    plan_width: int
-    plan_height: int
-    plots: list[LayoutPlanPlot]
-    created_at: datetime
-    updated_at: datetime
-
-
 # ============================================================
 # TEAM MEMBER
 # ============================================================
@@ -612,49 +484,6 @@ class TeamMemberResponse(BaseModel):
 
     created_at: datetime
 
-    updated_at: datetime
-
-
-
-
-# ============================================================
-# PROJECT LAYOUT PLAN
-# ============================================================
-
-class LayoutPlanPoint(BaseModel):
-    x: float
-    y: float
-
-
-class LayoutPlanPlot(BaseModel):
-    id: str
-    plotNumber: str
-    points: list[LayoutPlanPoint]
-    areaSqYd: float
-    status: Literal["Available", "On Hold", "Sold"] = "Available"
-    roadFrontage: str = "7.5m Internal Road"
-
-
-class ProjectLayoutPlanUpsert(BaseModel):
-    plan_image_url: str | None = None
-    plan_image_data_url: str | None = None
-    plan_width: int
-    plan_height: int
-    plots: list[LayoutPlanPlot] = []
-
-
-class ProjectLayoutPlanResponse(BaseModel):
-    model_config = ConfigDict(
-        from_attributes=True
-    )
-
-    id: int
-    project_id: int
-    plan_image_url: str
-    plan_width: int
-    plan_height: int
-    plots: list[LayoutPlanPlot]
-    created_at: datetime
     updated_at: datetime
 
 class SiteMapCreate(BaseModel):
@@ -744,49 +573,6 @@ class CareerApplicationResponse(BaseModel):
 
     created_at: datetime
 
-    updated_at: datetime
-
-
-
-
-# ============================================================
-# PROJECT LAYOUT PLAN
-# ============================================================
-
-class LayoutPlanPoint(BaseModel):
-    x: float
-    y: float
-
-
-class LayoutPlanPlot(BaseModel):
-    id: str
-    plotNumber: str
-    points: list[LayoutPlanPoint]
-    areaSqYd: float
-    status: Literal["Available", "On Hold", "Sold"] = "Available"
-    roadFrontage: str = "7.5m Internal Road"
-
-
-class ProjectLayoutPlanUpsert(BaseModel):
-    plan_image_url: str | None = None
-    plan_image_data_url: str | None = None
-    plan_width: int
-    plan_height: int
-    plots: list[LayoutPlanPlot] = []
-
-
-class ProjectLayoutPlanResponse(BaseModel):
-    model_config = ConfigDict(
-        from_attributes=True
-    )
-
-    id: int
-    project_id: int
-    plan_image_url: str
-    plan_width: int
-    plan_height: int
-    plots: list[LayoutPlanPlot]
-    created_at: datetime
     updated_at: datetime
 
 
@@ -884,49 +670,6 @@ class ConnectivityResponse(BaseModel):
 
     created_at: datetime
 
-    updated_at: datetime
-
-
-
-
-# ============================================================
-# PROJECT LAYOUT PLAN
-# ============================================================
-
-class LayoutPlanPoint(BaseModel):
-    x: float
-    y: float
-
-
-class LayoutPlanPlot(BaseModel):
-    id: str
-    plotNumber: str
-    points: list[LayoutPlanPoint]
-    areaSqYd: float
-    status: Literal["Available", "On Hold", "Sold"] = "Available"
-    roadFrontage: str = "7.5m Internal Road"
-
-
-class ProjectLayoutPlanUpsert(BaseModel):
-    plan_image_url: str | None = None
-    plan_image_data_url: str | None = None
-    plan_width: int
-    plan_height: int
-    plots: list[LayoutPlanPlot] = []
-
-
-class ProjectLayoutPlanResponse(BaseModel):
-    model_config = ConfigDict(
-        from_attributes=True
-    )
-
-    id: int
-    project_id: int
-    plan_image_url: str
-    plan_width: int
-    plan_height: int
-    plots: list[LayoutPlanPlot]
-    created_at: datetime
     updated_at: datetime
 
     images: list[ConnectivityImageResponse] = []
@@ -1043,49 +786,6 @@ class GalleryItemResponse(BaseModel):
     updated_at: datetime
 
 
-
-
-# ============================================================
-# PROJECT LAYOUT PLAN
-# ============================================================
-
-class LayoutPlanPoint(BaseModel):
-    x: float
-    y: float
-
-
-class LayoutPlanPlot(BaseModel):
-    id: str
-    plotNumber: str
-    points: list[LayoutPlanPoint]
-    areaSqYd: float
-    status: Literal["Available", "On Hold", "Sold"] = "Available"
-    roadFrontage: str = "7.5m Internal Road"
-
-
-class ProjectLayoutPlanUpsert(BaseModel):
-    plan_image_url: str | None = None
-    plan_image_data_url: str | None = None
-    plan_width: int
-    plan_height: int
-    plots: list[LayoutPlanPlot] = []
-
-
-class ProjectLayoutPlanResponse(BaseModel):
-    model_config = ConfigDict(
-        from_attributes=True
-    )
-
-    id: int
-    project_id: int
-    plan_image_url: str
-    plan_width: int
-    plan_height: int
-    plots: list[LayoutPlanPlot]
-    created_at: datetime
-    updated_at: datetime
-
-
 # ============================================================
 # SELL PROPERTY CREATE
 # ============================================================
@@ -1164,45 +864,4 @@ class SellPropertyResponse(BaseModel):
 
     created_at: datetime
 
-    updated_at: datetime
-
-
-# ============================================================
-# PROJECT LAYOUT PLAN
-# ============================================================
-
-class LayoutPlanPoint(BaseModel):
-    x: float
-    y: float
-
-
-class LayoutPlanPlot(BaseModel):
-    id: str
-    plotNumber: str
-    points: list[LayoutPlanPoint]
-    areaSqYd: float
-    status: Literal["Available", "On Hold", "Sold"] = "Available"
-    roadFrontage: str = "7.5m Internal Road"
-
-
-class ProjectLayoutPlanUpsert(BaseModel):
-    plan_image_url: str | None = None
-    plan_image_data_url: str | None = None
-    plan_width: int
-    plan_height: int
-    plots: list[LayoutPlanPlot] = []
-
-
-class ProjectLayoutPlanResponse(BaseModel):
-    model_config = ConfigDict(
-        from_attributes=True
-    )
-
-    id: int
-    project_id: int
-    plan_image_url: str
-    plan_width: int
-    plan_height: int
-    plots: list[LayoutPlanPlot]
-    created_at: datetime
     updated_at: datetime

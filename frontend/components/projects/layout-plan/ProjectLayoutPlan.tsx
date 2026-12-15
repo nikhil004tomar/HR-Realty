@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { Inter } from "next/font/google";
 import {
   useCallback,
@@ -32,7 +31,7 @@ import {
 
 import API_URL from "@/lib/api";
 import { getToken } from "@/lib/auth";
-import { getImageUrl } from "@/lib/projects";
+import { getImageUrl, type Project } from "@/lib/projects";
 
 import {
   DEFAULT_PLAN_HEIGHT,
@@ -193,6 +192,7 @@ interface ProjectLayoutPlanProps {
   projectId?: number;
   projectTitle: string;
   projectSlug: string;
+  initialLayoutPlan?: Project["layout_plan"];
   mode?: "viewer" | "admin";
 }
 
@@ -200,6 +200,7 @@ export default function ProjectLayoutPlan({
   projectId,
   projectTitle,
   projectSlug,
+  initialLayoutPlan = null,
   mode = "viewer",
 }: ProjectLayoutPlanProps) {
   const isAdminMode = mode === "admin";
@@ -209,20 +210,29 @@ export default function ProjectLayoutPlan({
     [projectTitle]
   );
 
-  const [planImageUrl, setPlanImageUrl] = useState<string>(defaultPlanUrl);
-  const [planSize, setPlanSize] = useState({
-    width: DEFAULT_PLAN_WIDTH,
-    height: DEFAULT_PLAN_HEIGHT,
-  });
-  const [plots, setPlots] = useState<MappedPlot[]>(DEFAULT_STARTER_PLOTS);
-  const [selectedPlotId, setSelectedPlotId] = useState<string | null>(
-    DEFAULT_STARTER_PLOTS[0]?.id ?? null
+  const [planImageUrl, setPlanImageUrl] = useState<string>(() =>
+    initialLayoutPlan?.plan_image_url
+      ? getImageUrl(initialLayoutPlan.plan_image_url)
+      : defaultPlanUrl
+  );
+  const [planSize, setPlanSize] = useState(() => ({
+    width: initialLayoutPlan?.plan_width || DEFAULT_PLAN_WIDTH,
+    height: initialLayoutPlan?.plan_height || DEFAULT_PLAN_HEIGHT,
+  }));
+  const [plots, setPlots] = useState<MappedPlot[]>(() =>
+    Array.isArray(initialLayoutPlan?.plots) && initialLayoutPlan.plots.length > 0
+      ? initialLayoutPlan.plots
+      : DEFAULT_STARTER_PLOTS
+  );
+  const [selectedPlotId, setSelectedPlotId] = useState<string | null>(() =>
+    Array.isArray(initialLayoutPlan?.plots) && initialLayoutPlan.plots.length > 0
+      ? initialLayoutPlan.plots[0].id
+      : (DEFAULT_STARTER_PLOTS[0]?.id ?? null)
   );
 
-  // Saved / admin verification state
+  // Saved state
   const [savingPlan, setSavingPlan] = useState(false);
   const [saveMessage, setSaveMessage] = useState("");
-  const [hasVerifiedAdminSession, setHasVerifiedAdminSession] = useState(false);
 
   // PDF state
   const [pdfDoc, setPdfDoc] = useState<PdfDocumentProxy | null>(null);
@@ -281,36 +291,15 @@ export default function ProjectLayoutPlan({
   const [mapperStatus, setMapperStatus] = useState<PlotStatus>("Available");
   const [mapperError, setMapperError] = useState("");
 
-  // Load persisted layout plan (backend API -> localStorage fallback -> starter sample)
+  // Load localStorage fallback if no server-provided layout plan exists yet
   useEffect(() => {
+    if (initialLayoutPlan?.plan_image_url) {
+      return;
+    }
+
     let active = true;
 
-    async function loadSavedPlan() {
-      if (projectId && projectSlug !== "sample-dholera-metro-city") {
-        try {
-          const response = await fetch(
-            `${API_URL}/api/projects/${projectId}/layout-plan`,
-            { cache: "no-store" }
-          );
-          if (response.ok) {
-            const data = await response.json();
-            if (!active) return;
-            if (data?.plan_image_url && Array.isArray(data?.plots)) {
-              setPlanImageUrl(getImageUrl(data.plan_image_url));
-              setPlanSize({
-                width: Number(data.plan_width) || DEFAULT_PLAN_WIDTH,
-                height: Number(data.plan_height) || DEFAULT_PLAN_HEIGHT,
-              });
-              setPlots(data.plots);
-              setSelectedPlotId(data.plots[0]?.id ?? null);
-              return;
-            }
-          }
-        } catch {
-          // Fall back to localStorage/starter plan
-        }
-      }
-
+    const timeout = window.setTimeout(() => {
       try {
         const raw = window.localStorage.getItem(
           `hr_layout_plan_${projectSlug}`
@@ -330,46 +319,13 @@ export default function ProjectLayoutPlan({
       } catch {
         // Ignore storage errors
       }
-    }
-
-    loadSavedPlan();
+    }, 0);
 
     return () => {
       active = false;
+      window.clearTimeout(timeout);
     };
-  }, [projectId, projectSlug]);
-
-  // Quietly verify admin token in viewer mode to show optional "Edit in Admin" link only to verified admins
-  useEffect(() => {
-    if (isAdminMode || !projectId || projectSlug === "sample-dholera-metro-city") {
-      return;
-    }
-
-    const token = getToken();
-    if (!token) return;
-
-    let active = true;
-
-    async function verifyAdmin() {
-      try {
-        const res = await fetch(`${API_URL}/api/auth/me`, {
-          headers: { Authorization: `Bearer ${token}` },
-          cache: "no-store",
-        });
-        if (active && res.ok) {
-          setHasVerifiedAdminSession(true);
-        }
-      } catch {
-        // Not an active admin session
-      }
-    }
-
-    verifyAdmin();
-
-    return () => {
-      active = false;
-    };
-  }, [isAdminMode, projectId, projectSlug]);
+  }, [initialLayoutPlan, projectSlug]);
 
   // Fit plan smoothly inside viewport stage
   const fitPlanToStage = useCallback(
@@ -1148,14 +1104,6 @@ export default function ProjectLayoutPlan({
                   <Lock className="h-3.5 w-3.5 text-emerald-400" />
                   Read-Only View
                 </span>
-                {hasVerifiedAdminSession && projectId && (
-                  <Link
-                    href={`/admin/projects/${projectId}/layout-plan`}
-                    className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-500/40 bg-emerald-500/15 px-3 py-1.5 text-xs font-semibold text-emerald-300 transition hover:bg-emerald-500/25"
-                  >
-                    Edit Layout Plan (Admin)
-                  </Link>
-                )}
               </div>
             )}
           </header>

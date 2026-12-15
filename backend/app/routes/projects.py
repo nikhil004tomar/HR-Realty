@@ -51,7 +51,8 @@ def get_projects(
     projects = db.scalars(
         select(Project)
         .options(
-            selectinload(Project.images)
+            selectinload(Project.images),
+            selectinload(Project.layout_plan),
         )
         .order_by(
             Project.created_at.desc()
@@ -78,7 +79,8 @@ def get_project_by_id(
     project = db.scalar(
         select(Project)
         .options(
-            selectinload(Project.images)
+            selectinload(Project.images),
+            selectinload(Project.layout_plan),
         )
         .where(
             Project.id == project_id
@@ -112,7 +114,8 @@ def get_project_by_slug(
     project = db.scalar(
         select(Project)
         .options(
-            selectinload(Project.images)
+            selectinload(Project.images),
+            selectinload(Project.layout_plan),
         )
         .where(
             Project.slug == slug
@@ -184,7 +187,8 @@ def create_project(
     result = db.scalar(
         select(Project)
         .options(
-            selectinload(Project.images)
+            selectinload(Project.images),
+            selectinload(Project.layout_plan),
         )
         .where(
             Project.id == project.id
@@ -277,7 +281,8 @@ def update_project(
     result = db.scalar(
         select(Project)
         .options(
-            selectinload(Project.images)
+            selectinload(Project.images),
+            selectinload(Project.layout_plan),
         )
         .where(
             Project.id == project.id
@@ -726,7 +731,7 @@ def _save_layout_plan_image(
 
 @router.get(
     "/{project_id}/layout-plan",
-    response_model=ProjectLayoutPlanResponse,
+    response_model=ProjectLayoutPlanResponse | None,
 )
 def get_project_layout_plan(
     project_id: int,
@@ -737,12 +742,6 @@ def get_project_layout_plan(
             ProjectLayoutPlan.project_id == project_id
         )
     )
-
-    if not plan:
-        raise HTTPException(
-            status_code=404,
-            detail="Layout plan not found",
-        )
 
     return plan
 

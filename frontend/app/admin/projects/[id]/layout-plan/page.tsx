@@ -8,11 +8,14 @@ import ProjectLayoutPlan from "@/components/projects/layout-plan/ProjectLayoutPl
 import API_URL from "@/lib/api";
 import { getToken, removeToken } from "@/lib/auth";
 
+import type { Project } from "@/lib/projects";
+
 interface AdminProject {
   id: number;
   slug: string;
   title: string;
   location: string;
+  layout_plan?: Project["layout_plan"];
 }
 
 export default function AdminProjectLayoutPlanPage() {
@@ -163,6 +166,7 @@ export default function AdminProjectLayoutPlanPage() {
         projectId={project.id}
         projectTitle={project.title}
         projectSlug={project.slug}
+        initialLayoutPlan={project.layout_plan ?? null}
         mode="admin"
       />
     </main>

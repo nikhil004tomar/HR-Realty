@@ -197,6 +197,7 @@ export default async function ProjectDetailPage({
                 width={1200}
                 height={750}
                 priority
+                unoptimized
                 className="h-auto w-full object-cover"
               />
 
@@ -551,6 +552,7 @@ export default async function ProjectDetailPage({
                         `${project.title} gallery ${index + 1}`
                       }
                       fill
+                      unoptimized
                       sizes="(max-width: 768px) 100vw, (max-width: 1024px) 50vw, 33vw"
                       className="object-cover transition duration-500 hover:scale-105"
                     />
@@ -583,6 +585,7 @@ export default async function ProjectDetailPage({
         projectId={project.id}
         projectTitle={project.title}
         projectSlug={project.slug}
+        initialLayoutPlan={project.layout_plan ?? null}
         mode="viewer"
       />
 
