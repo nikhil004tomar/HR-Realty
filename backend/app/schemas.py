@@ -130,6 +130,47 @@ class ProjectLayoutPlanResponse(BaseModel):
 
 
 # ============================================================
+# PROJECT BROCHURE RESPONSE
+# ============================================================
+
+class ProjectBrochureResponse(BaseModel):
+    model_config = ConfigDict(
+        from_attributes=True
+    )
+
+    id: int
+    project_id: int
+    title: str
+    description: str | None
+    file_url: str
+    original_name: str | None
+    file_size_bytes: int | None
+    created_at: datetime
+    updated_at: datetime
+
+
+# ============================================================
+# PROJECT DOCUMENT RESPONSE
+# ============================================================
+
+class ProjectDocumentResponse(BaseModel):
+    model_config = ConfigDict(
+        from_attributes=True
+    )
+
+    id: int
+    project_id: int
+    title: str
+    doc_type: str
+    file_url: str
+    original_name: str | None
+    file_size_bytes: int | None
+    sort_order: int
+    created_at: datetime
+    updated_at: datetime
+
+
+# ============================================================
 # PROJECT RESPONSE
 # ============================================================
 
@@ -174,6 +215,10 @@ class ProjectResponse(BaseModel):
     images: list[ProjectImageResponse] = []
 
     layout_plan: ProjectLayoutPlanResponse | None = None
+
+    brochure: ProjectBrochureResponse | None = None
+
+    documents: list[ProjectDocumentResponse] = []
 
    # ============================================================
 # INQUIRY CREATE

@@ -46,6 +46,8 @@ from .routes.sell_properties import (
 
 from .models import (
     Project,
+    ProjectBrochure,
+    ProjectDocument,
     ProjectImage,
     ProjectLayoutPlan,
     TeamMember,

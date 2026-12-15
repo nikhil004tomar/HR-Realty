@@ -4,11 +4,13 @@ from pathlib import Path
 import re
 import shutil
 from urllib.parse import unquote
+from uuid import uuid4
 
 from fastapi import (
     APIRouter,
     Depends,
     File,
+    Form,
     HTTPException,
     UploadFile,
 )
@@ -18,9 +20,18 @@ from sqlalchemy.orm import Session, selectinload
 
 from ..auth import get_current_admin
 from ..database import get_db, UPLOAD_PATH
-from ..models import Admin, Project, ProjectImage, ProjectLayoutPlan
+from ..models import (
+    Admin,
+    Project,
+    ProjectBrochure,
+    ProjectDocument,
+    ProjectImage,
+    ProjectLayoutPlan,
+)
 from ..schemas import (
+    ProjectBrochureResponse,
     ProjectCreate,
+    ProjectDocumentResponse,
     ProjectImageResponse,
     ProjectLayoutPlanResponse,
     ProjectLayoutPlanUpsert,
@@ -53,6 +64,8 @@ def get_projects(
         .options(
             selectinload(Project.images),
             selectinload(Project.layout_plan),
+            selectinload(Project.brochure),
+            selectinload(Project.documents),
         )
         .order_by(
             Project.created_at.desc()
@@ -81,6 +94,8 @@ def get_project_by_id(
         .options(
             selectinload(Project.images),
             selectinload(Project.layout_plan),
+            selectinload(Project.brochure),
+            selectinload(Project.documents),
         )
         .where(
             Project.id == project_id
@@ -116,6 +131,8 @@ def get_project_by_slug(
         .options(
             selectinload(Project.images),
             selectinload(Project.layout_plan),
+            selectinload(Project.brochure),
+            selectinload(Project.documents),
         )
         .where(
             Project.slug == slug
@@ -189,6 +206,8 @@ def create_project(
         .options(
             selectinload(Project.images),
             selectinload(Project.layout_plan),
+            selectinload(Project.brochure),
+            selectinload(Project.documents),
         )
         .where(
             Project.id == project.id
@@ -283,6 +302,8 @@ def update_project(
         .options(
             selectinload(Project.images),
             selectinload(Project.layout_plan),
+            selectinload(Project.brochure),
+            selectinload(Project.documents),
         )
         .where(
             Project.id == project.id
@@ -854,4 +875,296 @@ def delete_project_layout_plan(
 
     db.delete(plan)
     db.commit()
+    return None
+
+
+# ============================================================
+# HELPER — DELETE BROCHURE FILE SAFELY
+# ============================================================
+
+MAX_BROCHURE_SIZE = 25 * 1024 * 1024
+
+
+def _delete_brochure_file(file_url: str | None) -> None:
+    if not file_url or not file_url.startswith("/uploads/projects/"):
+        return
+
+    relative_path = file_url.removeprefix("/uploads/")
+    target_path = (UPLOAD_PATH / relative_path).resolve()
+    uploads_root = (UPLOAD_PATH / "projects").resolve()
+
+    if uploads_root not in target_path.parents:
+        return
+
+    if target_path.is_file():
+        target_path.unlink()
+
+
+# ============================================================
+# GET PROJECT BROCHURE / PROPOSAL
+# PUBLIC
+# ============================================================
+
+@router.get(
+    "/{project_id}/brochure",
+    response_model=ProjectBrochureResponse | None,
+)
+def get_project_brochure(
+    project_id: int,
+    db: Session = Depends(get_db),
+):
+    brochure = db.scalar(
+        select(ProjectBrochure).where(
+            ProjectBrochure.project_id == project_id
+        )
+    )
+    return brochure
+
+
+# ============================================================
+# UPLOAD / REPLACE PROJECT BROCHURE / PROPOSAL PDF
+# ADMIN ONLY
+# ============================================================
+
+async def _read_and_store_project_pdf(
+    project_slug: str,
+    file: UploadFile,
+    prefix: str,
+) -> tuple[str, str, int]:
+    """Validate an uploaded PDF file, store it under the project directory, and return (file_url, original_name, size)."""
+    original_name = (file.filename or f"{prefix}.pdf").strip()
+    if not original_name.lower().endswith(".pdf") and (
+        file.content_type or ""
+    ).lower() != "application/pdf":
+        raise HTTPException(
+            status_code=400,
+            detail="Only PDF files are allowed.",
+        )
+
+    raw_bytes = await file.read()
+    if not raw_bytes:
+        raise HTTPException(
+            status_code=400,
+            detail="Uploaded PDF file is empty.",
+        )
+
+    if len(raw_bytes) > MAX_BROCHURE_SIZE:
+        raise HTTPException(
+            status_code=400,
+            detail="PDF file exceeds the 25 MB size limit.",
+        )
+
+    if not raw_bytes.lstrip().startswith(b"%PDF-"):
+        raise HTTPException(
+            status_code=400,
+            detail="Invalid PDF file format.",
+        )
+
+    project_dir = UPLOAD_PATH / "projects" / project_slug
+    project_dir.mkdir(parents=True, exist_ok=True)
+
+    filename = f"{prefix}-{uuid4().hex[:10]}.pdf"
+    file_path = project_dir / filename
+    file_path.write_bytes(raw_bytes)
+
+    file_url = f"/uploads/projects/{project_slug}/{filename}"
+    return file_url, original_name, len(raw_bytes)
+
+
+@router.post(
+    "/{project_id}/brochure",
+    response_model=ProjectBrochureResponse,
+)
+async def upload_project_brochure(
+    project_id: int,
+    file: UploadFile = File(...),
+    title: str = Form("Project Brochure & Investment Proposal"),
+    description: str | None = Form(None),
+    db: Session = Depends(get_db),
+    current_admin: Admin = Depends(get_current_admin),
+):
+    project = db.get(Project, project_id)
+    if not project:
+        raise HTTPException(
+            status_code=404,
+            detail="Project not found",
+        )
+
+    file_url, original_name, size_bytes = await _read_and_store_project_pdf(
+        project.slug,
+        file,
+        "brochure",
+    )
+    clean_title = title.strip() or "Project Brochure & Investment Proposal"
+    clean_description = description.strip() if description else None
+
+    existing = db.scalar(
+        select(ProjectBrochure).where(
+            ProjectBrochure.project_id == project_id
+        )
+    )
+
+    if existing:
+        old_url = existing.file_url
+        existing.title = clean_title
+        existing.description = clean_description
+        existing.file_url = file_url
+        existing.original_name = original_name
+        existing.file_size_bytes = size_bytes
+        db.commit()
+        db.refresh(existing)
+        _delete_brochure_file(old_url)
+        return existing
+
+    brochure = ProjectBrochure(
+        project_id=project_id,
+        title=clean_title,
+        description=clean_description,
+        file_url=file_url,
+        original_name=original_name,
+        file_size_bytes=size_bytes,
+    )
+    db.add(brochure)
+    db.commit()
+    db.refresh(brochure)
+    return brochure
+
+
+# ============================================================
+# DELETE PROJECT BROCHURE / PROPOSAL
+# ADMIN ONLY
+# ============================================================
+
+@router.delete(
+    "/{project_id}/brochure",
+    status_code=204,
+)
+def delete_project_brochure(
+    project_id: int,
+    db: Session = Depends(get_db),
+    current_admin: Admin = Depends(get_current_admin),
+):
+    brochure = db.scalar(
+        select(ProjectBrochure).where(
+            ProjectBrochure.project_id == project_id
+        )
+    )
+    if not brochure:
+        raise HTTPException(
+            status_code=404,
+            detail="Brochure not found",
+        )
+
+    old_url = brochure.file_url
+    db.delete(brochure)
+    db.commit()
+    _delete_brochure_file(old_url)
+    return None
+
+
+# ============================================================
+# LIST PROJECT PDF DOCUMENTS (BROCHURE, PAYMENT PLAN, PROPOSAL)
+# PUBLIC
+# ============================================================
+
+@router.get(
+    "/{project_id}/documents",
+    response_model=list[ProjectDocumentResponse],
+)
+def get_project_documents(
+    project_id: int,
+    db: Session = Depends(get_db),
+):
+    docs = db.scalars(
+        select(ProjectDocument)
+        .where(ProjectDocument.project_id == project_id)
+        .order_by(ProjectDocument.sort_order, ProjectDocument.id)
+    ).all()
+    return docs
+
+
+# ============================================================
+# UPLOAD PROJECT PDF DOCUMENT (PAYMENT PLAN / PROPOSAL / EXTRA)
+# ADMIN ONLY
+# ============================================================
+
+@router.post(
+    "/{project_id}/documents",
+    response_model=ProjectDocumentResponse,
+    status_code=201,
+)
+async def upload_project_document(
+    project_id: int,
+    file: UploadFile = File(...),
+    title: str = Form("Project Document"),
+    doc_type: str = Form("Payment Plan"),
+    db: Session = Depends(get_db),
+    current_admin: Admin = Depends(get_current_admin),
+):
+    project = db.get(Project, project_id)
+    if not project:
+        raise HTTPException(
+            status_code=404,
+            detail="Project not found",
+        )
+
+    file_url, original_name, size_bytes = await _read_and_store_project_pdf(
+        project.slug,
+        file,
+        "document",
+    )
+
+    max_order = db.scalar(
+        select(func.coalesce(func.max(ProjectDocument.sort_order), -1)).where(
+            ProjectDocument.project_id == project_id
+        )
+    )
+    next_order = (max_order if max_order is not None else -1) + 1
+
+    doc = ProjectDocument(
+        project_id=project_id,
+        title=title.strip() or original_name,
+        doc_type=doc_type.strip() or "Brochure",
+        file_url=file_url,
+        original_name=original_name,
+        file_size_bytes=size_bytes,
+        sort_order=next_order,
+    )
+    db.add(doc)
+    db.commit()
+    db.refresh(doc)
+    return doc
+
+
+# ============================================================
+# DELETE PROJECT PDF DOCUMENT
+# ADMIN ONLY
+# ============================================================
+
+@router.delete(
+    "/{project_id}/documents/{document_id}",
+    status_code=204,
+)
+def delete_project_document(
+    project_id: int,
+    document_id: int,
+    db: Session = Depends(get_db),
+    current_admin: Admin = Depends(get_current_admin),
+):
+    doc = db.scalar(
+        select(ProjectDocument).where(
+            ProjectDocument.id == document_id,
+            ProjectDocument.project_id == project_id,
+        )
+    )
+    if not doc:
+        raise HTTPException(
+            status_code=404,
+            detail="Document not found",
+        )
+
+    old_url = doc.file_url
+    db.delete(doc)
+    db.commit()
+    _delete_brochure_file(old_url)
     return None

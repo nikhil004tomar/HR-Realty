@@ -95,6 +95,31 @@ export interface Project {
       roadFrontage: string;
     }[];
   } | null;
+
+  brochure?: {
+    id?: number;
+    project_id?: number;
+    title: string;
+    description?: string | null;
+    file_url: string;
+    original_name?: string | null;
+    file_size_bytes?: number | null;
+    created_at?: string;
+    updated_at?: string | null;
+  } | null;
+
+  documents?: {
+    id: number;
+    project_id: number;
+    title: string;
+    doc_type: string;
+    file_url: string;
+    original_name?: string | null;
+    file_size_bytes?: number | null;
+    sort_order: number;
+    created_at?: string;
+    updated_at?: string | null;
+  }[];
 }
 
 
@@ -135,6 +160,28 @@ export const SAMPLE_PROJECT: Project = {
       image_url: "/images/bulk-land/index5.webp",
       alt_text: "Dholera Metro City Sample Township",
       sort_order: 1,
+    },
+  ],
+  brochure: {
+    id: 1,
+    project_id: 1,
+    title: "Dholera Metro City brochure.pdf",
+    description:
+      "Official layout masterplan, NA/NOC clearance overview, connectivity highlights, and plot investment dossier for Dholera Metro City.",
+    file_url: "/samples/sample-layout-plan.pdf",
+    original_name: "Dholera Metro City brochure.pdf",
+    file_size_bytes: 4684,
+  },
+  documents: [
+    {
+      id: 1,
+      project_id: 1,
+      title: "Dholera Metro City payment plan.pdf",
+      doc_type: "Payment Plan",
+      file_url: "/samples/sample-layout-plan.pdf",
+      original_name: "Dholera Metro City payment plan.pdf",
+      file_size_bytes: 4684,
+      sort_order: 0,
     },
   ],
 };
@@ -191,7 +238,10 @@ export function getImageUrl(
   /*
    * Local frontend public asset
    */
-  if (imageUrl.startsWith("/images/")) {
+  if (
+    imageUrl.startsWith("/images/") ||
+    imageUrl.startsWith("/samples/")
+  ) {
     return imageUrl;
   }
 

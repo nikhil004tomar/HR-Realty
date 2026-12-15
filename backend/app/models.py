@@ -134,6 +134,22 @@ class Project(Base):
         uselist=False,
     )
 
+    # One Project -> Optional Brochure / Proposal PDF
+    brochure: Mapped["ProjectBrochure | None"] = relationship(
+        "ProjectBrochure",
+        back_populates="project",
+        cascade="all, delete-orphan",
+        uselist=False,
+    )
+
+    # One Project -> Multiple Brochure / Payment Plan / Proposal PDFs
+    documents: Mapped[list["ProjectDocument"]] = relationship(
+        "ProjectDocument",
+        back_populates="project",
+        cascade="all, delete-orphan",
+        order_by="ProjectDocument.sort_order, ProjectDocument.id",
+    )
+
 
 # ============================================================
 # PROJECT LAYOUT PLAN
@@ -195,6 +211,148 @@ class ProjectLayoutPlan(Base):
     project: Mapped["Project"] = relationship(
         "Project",
         back_populates="layout_plan",
+    )
+
+
+# ============================================================
+# PROJECT BROCHURE / PROPOSAL
+# ============================================================
+
+class ProjectBrochure(Base):
+    __tablename__ = "project_brochures"
+
+    id: Mapped[int] = mapped_column(
+        Integer,
+        primary_key=True,
+        autoincrement=True,
+    )
+
+    project_id: Mapped[int] = mapped_column(
+        ForeignKey(
+            "projects.id",
+            ondelete="CASCADE",
+        ),
+        unique=True,
+        nullable=False,
+        index=True,
+    )
+
+    title: Mapped[str] = mapped_column(
+        String(255),
+        default="Project Brochure & Investment Proposal",
+        nullable=False,
+    )
+
+    description: Mapped[str | None] = mapped_column(
+        Text,
+        nullable=True,
+    )
+
+    file_url: Mapped[str] = mapped_column(
+        String(1000),
+        nullable=False,
+    )
+
+    original_name: Mapped[str | None] = mapped_column(
+        String(255),
+        nullable=True,
+    )
+
+    file_size_bytes: Mapped[int | None] = mapped_column(
+        Integer,
+        nullable=True,
+    )
+
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime,
+        default=datetime.utcnow,
+        nullable=False,
+    )
+
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime,
+        default=datetime.utcnow,
+        onupdate=datetime.utcnow,
+        nullable=False,
+    )
+
+    project: Mapped["Project"] = relationship(
+        "Project",
+        back_populates="brochure",
+    )
+
+
+# ============================================================
+# PROJECT DOCUMENTS (MULTIPLE PDFS: BROCHURE, PAYMENT PLAN, ETC.)
+# ============================================================
+
+class ProjectDocument(Base):
+    __tablename__ = "project_documents"
+
+    id: Mapped[int] = mapped_column(
+        Integer,
+        primary_key=True,
+        autoincrement=True,
+    )
+
+    project_id: Mapped[int] = mapped_column(
+        ForeignKey(
+            "projects.id",
+            ondelete="CASCADE",
+        ),
+        nullable=False,
+        index=True,
+    )
+
+    title: Mapped[str] = mapped_column(
+        String(255),
+        default="Project Document",
+        nullable=False,
+    )
+
+    doc_type: Mapped[str] = mapped_column(
+        String(80),
+        default="Brochure",
+        nullable=False,
+    )
+
+    file_url: Mapped[str] = mapped_column(
+        String(1000),
+        nullable=False,
+    )
+
+    original_name: Mapped[str | None] = mapped_column(
+        String(255),
+        nullable=True,
+    )
+
+    file_size_bytes: Mapped[int | None] = mapped_column(
+        Integer,
+        nullable=True,
+    )
+
+    sort_order: Mapped[int] = mapped_column(
+        Integer,
+        default=0,
+        nullable=False,
+    )
+
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime,
+        default=datetime.utcnow,
+        nullable=False,
+    )
+
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime,
+        default=datetime.utcnow,
+        onupdate=datetime.utcnow,
+        nullable=False,
+    )
+
+    project: Mapped["Project"] = relationship(
+        "Project",
+        back_populates="documents",
     )
 
 

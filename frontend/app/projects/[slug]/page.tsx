@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import ProjectEnquiryForm from "@/components/projects/ProjectEnquiryForm";
+import ProjectBrochureSection from "@/components/projects/ProjectBrochureSection";
 import ProjectLayoutPlan from "@/components/projects/layout-plan/ProjectLayoutPlan";
 import {
   ArrowLeft,
@@ -260,6 +261,13 @@ export default async function ProjectDetailPage({
                   className="rounded-full border border-white/30 px-6 py-3 font-semibold text-white transition hover:border-[#b2965d] hover:text-[#b2965d]"
                 >
                   View Details
+                </a>
+
+                <a
+                  href="#brochure"
+                  className="rounded-full border border-white/30 px-6 py-3 font-semibold text-white transition hover:border-[#b2965d] hover:text-[#b2965d]"
+                >
+                  Brochure / Proposal
                 </a>
 
               </div>
@@ -588,6 +596,13 @@ export default async function ProjectDetailPage({
         initialLayoutPlan={project.layout_plan ?? null}
         mode="viewer"
       />
+
+
+      {/* ======================================================
+          BROCHURE / PROPOSAL
+      ====================================================== */}
+
+      <ProjectBrochureSection project={project} />
 
 
       {/* ======================================================
