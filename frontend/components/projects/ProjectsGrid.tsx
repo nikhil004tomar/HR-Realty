@@ -8,7 +8,8 @@ import {
   useState,
   useSyncExternalStore,
 } from "react";
-import { X } from "lucide-react";
+import { CalendarDays, MapPin, Ruler, X } from "lucide-react";
+import { FaWhatsapp } from "react-icons/fa";
 
 import ProjectEnquiryForm from "@/components/projects/ProjectEnquiryForm";
 import {
@@ -26,7 +27,6 @@ type SortOption =
   | "title";
 
 const ITEMS_PER_PAGE = 6;
-const SAVED_STORAGE_KEY = "hr_saved_projects";
 const SEEN_STORAGE_KEY = "hr_seen_projects";
 
 const BUDGET_OPTIONS = [
@@ -158,8 +158,7 @@ export default function ProjectsGrid() {
   const [sortBy, setSortBy] = useState<SortOption>("newest");
   const [currentPage, setCurrentPage] = useState(1);
 
-  // Bookmarks, seen tracking & quick contact modal
-  const savedIds = useStoredIds(SAVED_STORAGE_KEY);
+  // Seen tracking & quick contact modal
   const seenIds = useStoredIds(SEEN_STORAGE_KEY);
   const [enquiryProject, setEnquiryProject] = useState<Project | null>(null);
 
@@ -413,17 +412,43 @@ export default function ProjectsGrid() {
     setCurrentPage(1);
   }
 
-  function handleToggleSave(
+  function handleShareWhatsApp(
     event: React.MouseEvent<HTMLButtonElement>,
-    projectId: number
+    project: Project
   ) {
     event.preventDefault();
     event.stopPropagation();
 
-    const next = savedIds.includes(projectId)
-      ? savedIds.filter((id) => id !== projectId)
-      : [...savedIds, projectId];
-    writeStoredIds(SAVED_STORAGE_KEY, next);
+    const origin =
+      typeof window !== "undefined" &&
+      !window.location.hostname.includes("localhost") &&
+      window.location.hostname !== "127.0.0.1"
+        ? window.location.origin
+        : "https://www.thehrrealty.com";
+    const projectUrl = `${origin}/projects/${project.slug}`;
+
+    const details = [
+      "*HR REALTY INTERNATIONAL*",
+      "_Exclusive Real Estate Opportunity_",
+      "",
+      `*Project:* ${project.title}`,
+      project.property_type ? `*Category:* ${project.property_type}` : null,
+      project.location ? `*Location:* ${project.location}` : null,
+      project.plot_size ? `*Plot Size:* ${project.plot_size}` : null,
+      project.possession ? `*Possession:* ${project.possession}` : null,
+      project.price ? `*Price:* ${project.price}` : null,
+      project.status ? `*Status:* ${project.status}` : null,
+      "",
+      "View full project details & layout plan:",
+      projectUrl,
+      "",
+      "For site visits & investment advisory, contact HR Realty International.",
+    ]
+      .filter((line) => line !== null)
+      .join("\n");
+
+    const whatsappUrl = `https://wa.me/?text=${encodeURIComponent(details)}`;
+    window.open(whatsappUrl, "_blank", "noopener,noreferrer");
   }
 
   function markProjectSeen(projectId: number) {
@@ -449,8 +474,8 @@ export default function ProjectsGrid() {
   );
 
   return (
-    <section id="projects" className="bg-gray-50 py-6 md:py-10">
-      <div className="max-w-7xl mx-auto px-4 py-8">
+    <section id="projects" className="bg-[#f7f5ef] py-8 md:py-12">
+      <div className="max-w-7xl mx-auto px-4 py-6">
         <div className="flex flex-col lg:flex-row gap-8">
           {/* Mobile Filters Toggle */}
           <div className="lg:hidden mb-2">
@@ -458,14 +483,14 @@ export default function ProjectsGrid() {
               type="button"
               onClick={() => setMobileFiltersOpen((prev) => !prev)}
               aria-expanded={mobileFiltersOpen}
-              className="w-full bg-white border border-gray-300 rounded-lg p-4 flex items-center justify-between shadow-sm"
+              className="w-full bg-white border border-[#043927]/15 rounded-xl p-4 flex items-center justify-between shadow-sm text-[#043927]"
             >
-              <span className="font-medium text-gray-700">
+              <span className="font-semibold">
                 Filters
                 {hasActiveFilters ? " (Active)" : ""}
               </span>
               <svg
-                className={`w-5 h-5 transform transition-transform ${
+                className={`w-5 h-5 text-[#b2965d] transform transition-transform ${
                   mobileFiltersOpen ? "rotate-180" : ""
                 }`}
                 fill="none"
@@ -488,16 +513,16 @@ export default function ProjectsGrid() {
               mobileFiltersOpen ? "block" : "hidden lg:block"
             }`}
           >
-            <div className="bg-white rounded-lg shadow-lg p-4 sm:p-6 lg:sticky lg:top-4 filter-sidebar">
-              <div className="mb-6 flex items-center justify-between">
-                <h3 className="text-xl font-bold text-gray-800">
+            <div className="bg-white rounded-2xl border border-[#043927]/10 shadow-sm p-4 sm:p-6 lg:sticky lg:top-4 filter-sidebar">
+              <div className="mb-6 flex items-center justify-between border-b border-gray-100 pb-4">
+                <h3 className="text-xl font-bold text-[#043927]">
                   Applied Filters
                 </h3>
                 <button
                   type="button"
                   onClick={clearAllFilters}
                   disabled={!hasActiveFilters}
-                  className="text-blue-600 hover:text-blue-800 text-sm font-medium disabled:opacity-40 disabled:cursor-not-allowed"
+                  className="text-[#b2965d] hover:text-[#043927] text-sm font-semibold transition disabled:opacity-40 disabled:cursor-not-allowed"
                 >
                   Clear All
                 </button>
@@ -507,7 +532,7 @@ export default function ProjectsGrid() {
               <div className="mb-6">
                 <label
                   htmlFor="project-location-filter"
-                  className="block text-sm font-medium text-gray-700 mb-2"
+                  className="block text-sm font-semibold text-[#043927] mb-2"
                 >
                   Location
                 </label>
@@ -520,17 +545,17 @@ export default function ProjectsGrid() {
                     setLocationQuery(e.target.value);
                     setCurrentPage(1);
                   }}
-                  className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-transparent text-sm text-gray-800"
+                  className="w-full p-3 border border-gray-200 rounded-xl focus:ring-2 focus:ring-[#C9A45C]/40 focus:border-[#C9A45C] outline-none text-sm text-gray-800"
                 />
               </div>
 
               {/* Highlights / Nearby */}
               {filterOptions.highlights.length > 0 && (
                 <div className="mb-6">
-                  <label className="block text-sm font-medium text-gray-700 mb-2">
+                  <label className="block text-sm font-semibold text-[#043927] mb-2">
                     Project Highlights
                   </label>
-                  <div className="max-h-48 space-y-2 overflow-y-auto rounded-lg border border-gray-200 p-3">
+                  <div className="max-h-48 space-y-2 overflow-y-auto rounded-xl border border-gray-200 p-3">
                     {filterOptions.highlights.map((highlight) => {
                       const checked = selectedHighlights.includes(highlight);
                       return (
@@ -538,8 +563,8 @@ export default function ProjectsGrid() {
                           key={highlight}
                           className={`flex cursor-pointer items-center justify-between gap-2 rounded-lg border px-3 py-2 text-sm transition ${
                             checked
-                              ? "border-[#d4af37] bg-[#d4af37]/10 text-[#043927] font-medium"
-                              : "border-gray-200 bg-white text-gray-700 hover:border-[#d4af37] hover:bg-[#d4af37]/10"
+                              ? "border-[#C9A45C] bg-[#C9A45C]/15 text-[#043927] font-medium"
+                              : "border-gray-200 bg-white text-gray-700 hover:border-[#C9A45C] hover:bg-[#C9A45C]/10"
                           }`}
                         >
                           <span className="flex min-w-0 items-center">
@@ -552,7 +577,7 @@ export default function ProjectsGrid() {
                                 );
                                 setCurrentPage(1);
                               }}
-                              className="mr-2 accent-orange-500 focus:ring-orange-500"
+                              className="mr-2 accent-[#043927] focus:ring-[#C9A45C]"
                             />
                             <span className="truncate">{highlight}</span>
                           </span>
@@ -567,7 +592,7 @@ export default function ProjectsGrid() {
               <div className="mb-6">
                 <label
                   htmlFor="project-type-filter"
-                  className="block text-sm font-medium text-gray-700 mb-2"
+                  className="block text-sm font-semibold text-[#043927] mb-2"
                 >
                   Property Type
                 </label>
@@ -578,7 +603,7 @@ export default function ProjectsGrid() {
                     setSelectedPropertyType(e.target.value);
                     setCurrentPage(1);
                   }}
-                  className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-transparent text-sm text-gray-800 bg-white"
+                  className="w-full p-3 border border-gray-200 rounded-xl focus:ring-2 focus:ring-[#C9A45C]/40 focus:border-[#C9A45C] outline-none text-sm text-gray-800 bg-white"
                 >
                   <option value="">All Types</option>
                   {filterOptions.propertyTypes.map((type) => (
@@ -590,9 +615,9 @@ export default function ProjectsGrid() {
               </div>
 
               {/* Hide already seen toggle */}
-              <div className="mb-6 rounded-lg border p-3 transition-colors border-[#d4af37]/40 bg-[#0b1f3a]/5 hover:bg-[#d4af37]/10">
+              <div className="mb-6 rounded-xl border p-3 transition-colors border-[#C9A45C]/40 bg-[#043927]/5 hover:bg-[#C9A45C]/10">
                 <div className="flex items-center justify-between">
-                  <span className="text-sm font-bold text-[#0b1f3a]">
+                  <span className="text-sm font-bold text-[#043927]">
                     Hide already seen
                   </span>
                   <label className="relative inline-flex cursor-pointer items-center gap-2">
@@ -608,7 +633,7 @@ export default function ProjectsGrid() {
                       }}
                       className="sr-only peer"
                     />
-                    <div className="peer relative h-7 w-14 rounded-full bg-gray-300 transition-colors peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-[#d4af37]/30 peer-checked:bg-[#d4af37] after:absolute after:left-[3px] after:top-[3px] after:h-5 after:w-5 after:rounded-full after:border after:border-[#0b1f3a]/20 after:bg-white after:shadow after:transition-all after:content-[''] peer-checked:after:translate-x-7" />
+                    <div className="peer relative h-7 w-14 rounded-full bg-gray-300 transition-colors peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-[#C9A45C]/30 peer-checked:bg-[#043927] after:absolute after:left-[3px] after:top-[3px] after:h-5 after:w-5 after:rounded-full after:border after:border-[#043927]/20 after:bg-white after:shadow after:transition-all after:content-[''] peer-checked:after:translate-x-7" />
                   </label>
                 </div>
               </div>
@@ -617,7 +642,7 @@ export default function ProjectsGrid() {
               <div className="mb-6">
                 <label
                   htmlFor="project-possession-filter"
-                  className="block text-sm font-medium text-gray-700 mb-2"
+                  className="block text-sm font-semibold text-[#043927] mb-2"
                 >
                   Possession
                 </label>
@@ -628,7 +653,7 @@ export default function ProjectsGrid() {
                     setSelectedPossession(e.target.value);
                     setCurrentPage(1);
                   }}
-                  className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-transparent text-sm text-gray-800 bg-white"
+                  className="w-full p-3 border border-gray-200 rounded-xl focus:ring-2 focus:ring-[#C9A45C]/40 focus:border-[#C9A45C] outline-none text-sm text-gray-800 bg-white"
                 >
                   <option value="">All</option>
                   {filterOptions.possessions.map((item) => (
@@ -643,7 +668,7 @@ export default function ProjectsGrid() {
               <div className="mb-6">
                 <label
                   htmlFor="project-budget-filter"
-                  className="block text-sm font-medium text-gray-700 mb-2"
+                  className="block text-sm font-semibold text-[#043927] mb-2"
                 >
                   Budget
                 </label>
@@ -654,7 +679,7 @@ export default function ProjectsGrid() {
                     setSelectedBudget(e.target.value);
                     setCurrentPage(1);
                   }}
-                  className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-transparent text-sm text-gray-800 bg-white"
+                  className="w-full p-3 border border-gray-200 rounded-xl focus:ring-2 focus:ring-[#C9A45C]/40 focus:border-[#C9A45C] outline-none text-sm text-gray-800 bg-white"
                 >
                   {BUDGET_OPTIONS.map((option) => (
                     <option key={option.value || "any"} value={option.value}>
@@ -667,7 +692,7 @@ export default function ProjectsGrid() {
               {/* Plot Sizes */}
               {filterOptions.plotSizes.length > 0 && (
                 <div className="mb-6">
-                  <label className="block text-sm font-medium text-gray-700 mb-2">
+                  <label className="block text-sm font-semibold text-[#043927] mb-2">
                     Plot Size
                   </label>
                   <div className="grid grid-cols-2 gap-2">
@@ -683,10 +708,10 @@ export default function ProjectsGrid() {
                             );
                             setCurrentPage(1);
                           }}
-                          className={`p-2.5 rounded-lg border text-xs sm:text-sm font-medium transition-all min-h-[44px] truncate ${
+                          className={`p-2.5 rounded-xl border text-xs sm:text-sm font-medium transition-all min-h-[44px] truncate ${
                             active
-                              ? "bg-orange-500 text-white border-orange-500"
-                              : "bg-white text-gray-700 border-gray-300 hover:border-orange-500 active:bg-gray-50"
+                              ? "bg-[#043927] text-white border-[#043927]"
+                              : "bg-white text-gray-700 border-gray-200 hover:border-[#C9A45C] active:bg-gray-50"
                           }`}
                           title={size}
                         >
@@ -701,7 +726,7 @@ export default function ProjectsGrid() {
               {/* Property Status */}
               {filterOptions.statuses.length > 0 && (
                 <div className="mb-6">
-                  <label className="block text-sm font-medium text-gray-700 mb-3">
+                  <label className="block text-sm font-semibold text-[#043927] mb-3">
                     Property Status
                   </label>
                   <div className="space-y-2">
@@ -712,8 +737,8 @@ export default function ProjectsGrid() {
                           key={status}
                           className={`flex cursor-pointer items-center justify-between gap-2 rounded-lg border px-3 py-2 text-sm transition ${
                             checked
-                              ? "border-[#d4af37] bg-[#d4af37]/10 text-[#043927] font-medium"
-                              : "border-gray-200 bg-white text-gray-700 hover:border-[#d4af37] hover:bg-[#d4af37]/10"
+                              ? "border-[#C9A45C] bg-[#C9A45C]/15 text-[#043927] font-medium"
+                              : "border-gray-200 bg-white text-gray-700 hover:border-[#C9A45C] hover:bg-[#C9A45C]/10"
                           }`}
                         >
                           <span className="flex min-w-0 items-center">
@@ -726,7 +751,7 @@ export default function ProjectsGrid() {
                                 );
                                 setCurrentPage(1);
                               }}
-                              className="mr-2 accent-orange-500 focus:ring-orange-500"
+                              className="mr-2 accent-[#043927] focus:ring-[#C9A45C]"
                             />
                             <span className="truncate">{status}</span>
                           </span>
@@ -740,7 +765,7 @@ export default function ProjectsGrid() {
               {/* Amenities */}
               {filterOptions.amenities.length > 0 && (
                 <div className="mb-2">
-                  <label className="block text-sm font-medium text-gray-700 mb-3">
+                  <label className="block text-sm font-semibold text-[#043927] mb-3">
                     Amenities
                   </label>
                   <div className="max-h-56 space-y-2 overflow-y-auto pr-1">
@@ -751,8 +776,8 @@ export default function ProjectsGrid() {
                           key={amenity}
                           className={`flex cursor-pointer items-center justify-between gap-2 rounded-lg border px-3 py-2 text-sm transition ${
                             checked
-                              ? "border-[#d4af37] bg-[#d4af37]/10 text-[#043927] font-medium"
-                              : "border-gray-200 bg-white text-gray-700 hover:border-[#d4af37] hover:bg-[#d4af37]/10"
+                              ? "border-[#C9A45C] bg-[#C9A45C]/15 text-[#043927] font-medium"
+                              : "border-gray-200 bg-white text-gray-700 hover:border-[#C9A45C] hover:bg-[#C9A45C]/10"
                           }`}
                         >
                           <span className="flex min-w-0 items-center">
@@ -765,7 +790,7 @@ export default function ProjectsGrid() {
                                 );
                                 setCurrentPage(1);
                               }}
-                              className="mr-2 accent-orange-500 focus:ring-orange-500"
+                              className="mr-2 accent-[#043927] focus:ring-[#C9A45C]"
                             />
                             <span className="truncate">{amenity}</span>
                           </span>
@@ -781,11 +806,11 @@ export default function ProjectsGrid() {
           {/* Right Main Content */}
           <div className="lg:w-3/4">
             {/* Sort & Result Counter Bar */}
-            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between mb-6 bg-white p-4 rounded-lg shadow gap-4">
+            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between mb-6 bg-white p-4 rounded-2xl border border-[#043927]/10 shadow-sm gap-4">
               <div className="flex flex-col sm:flex-row sm:items-center sm:space-x-4 gap-2 sm:gap-0">
                 <label
                   htmlFor="project-sort-select"
-                  className="text-sm text-gray-600 font-medium"
+                  className="text-sm text-[#043927] font-semibold"
                 >
                   Sort by:
                 </label>
@@ -796,7 +821,7 @@ export default function ProjectsGrid() {
                     setSortBy(e.target.value as SortOption);
                     setCurrentPage(1);
                   }}
-                  className="p-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-transparent text-sm text-gray-800 bg-white"
+                  className="p-2 border border-gray-200 rounded-xl focus:ring-2 focus:ring-[#C9A45C]/40 focus:border-[#C9A45C] outline-none text-sm text-gray-800 bg-white"
                 >
                   <option value="newest">Newest First</option>
                   <option value="oldest">Oldest First</option>
@@ -805,7 +830,7 @@ export default function ProjectsGrid() {
                   <option value="title">Name: A to Z</option>
                 </select>
               </div>
-              <div className="text-sm text-gray-500">
+              <div className="text-sm font-medium text-gray-500">
                 {loading
                   ? "Loading projects..."
                   : `Showing ${startCount}-${endCount} of ${filteredProjects.length}`}
@@ -818,7 +843,7 @@ export default function ProjectsGrid() {
                 {[1, 2, 3, 4, 5, 6].map((item) => (
                   <div
                     key={item}
-                    className="bg-white rounded-lg shadow-lg overflow-hidden"
+                    className="bg-white rounded-2xl border border-[#043927]/10 shadow-sm overflow-hidden"
                   >
                     <div className="aspect-[4/3] animate-pulse bg-gray-200" />
                     <div className="p-4 space-y-3">
@@ -826,8 +851,8 @@ export default function ProjectsGrid() {
                       <div className="h-4 w-1/2 animate-pulse rounded bg-gray-200" />
                       <div className="h-16 w-full animate-pulse rounded bg-gray-100" />
                       <div className="flex gap-2 pt-2">
-                        <div className="h-9 flex-1 animate-pulse rounded-lg bg-gray-200" />
-                        <div className="h-9 flex-1 animate-pulse rounded-lg bg-gray-200" />
+                        <div className="h-9 flex-1 animate-pulse rounded-xl bg-gray-200" />
+                        <div className="h-9 flex-1 animate-pulse rounded-xl bg-gray-200" />
                       </div>
                     </div>
                   </div>
@@ -835,8 +860,8 @@ export default function ProjectsGrid() {
               </div>
             ) : paginatedProjects.length === 0 ? (
               /* Empty State */
-              <div className="bg-white rounded-lg shadow-lg px-6 py-16 text-center">
-                <h3 className="text-2xl font-bold text-gray-800">
+              <div className="bg-white rounded-2xl border border-[#043927]/10 shadow-sm px-6 py-16 text-center">
+                <h3 className="text-2xl font-bold text-[#043927]">
                   No Projects Found
                 </h3>
                 <p className="mt-3 text-gray-500">
@@ -848,7 +873,7 @@ export default function ProjectsGrid() {
                   <button
                     type="button"
                     onClick={clearAllFilters}
-                    className="mt-6 rounded-lg bg-orange-500 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-orange-600"
+                    className="mt-6 rounded-xl bg-[#043927] px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-[#C9A45C] hover:text-[#111111]"
                   >
                     Clear All Filters
                   </button>
@@ -859,7 +884,6 @@ export default function ProjectsGrid() {
                 {/* Projects Grid */}
                 <div className="properties-grid grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-2 xl:grid-cols-3 gap-4 md:gap-6">
                   {paginatedProjects.map((project) => {
-                    const isSaved = savedIds.includes(project.id);
                     const isSoldOut =
                       project.status?.toLowerCase() === "sold out";
                     const primaryImage =
@@ -882,7 +906,7 @@ export default function ProjectsGrid() {
                     return (
                       <article
                         key={project.id}
-                        className="property-card bg-white rounded-lg shadow-lg overflow-hidden hover:shadow-xl transition-all duration-300 group flex flex-col"
+                        className="property-card bg-white rounded-2xl border border-[#043927]/10 shadow-sm overflow-hidden hover:-translate-y-1 hover:shadow-xl hover:border-[#C9A45C]/60 transition-all duration-300 group flex flex-col"
                       >
                         {/* Media */}
                         <div className="property-card-media relative aspect-[4/3] overflow-hidden bg-gray-100">
@@ -897,7 +921,7 @@ export default function ProjectsGrid() {
                                 alt={primaryAlt}
                                 fill
                                 sizes="(max-width: 640px) 100vw, (max-width: 1280px) 50vw, 33vw"
-                                className="object-cover transition duration-300 group-hover:scale-105"
+                                className="object-cover transition duration-500 group-hover:scale-105"
                                 unoptimized
                               />
                             ) : (
@@ -910,73 +934,54 @@ export default function ProjectsGrid() {
                           {/* Status Badge */}
                           {project.status && (
                             <div
-                              className={`absolute top-2 right-2 sm:top-3 sm:right-3 px-2 sm:px-3 py-1 rounded-full text-xs sm:text-sm font-semibold ${
+                              className={`absolute top-2.5 right-2.5 sm:top-3 sm:right-3 px-3 py-1 rounded-full text-xs font-semibold shadow-sm ${
                                 isSoldOut
-                                  ? "bg-gray-900 text-white"
-                                  : "bg-orange-500 text-white"
+                                  ? "bg-gray-900/90 text-white"
+                                  : "bg-[#043927]/95 text-[#C9A45C] border border-[#C9A45C]/40"
                               }`}
                             >
                               {project.status}
                             </div>
                           )}
 
-                          {/* Bookmark Button */}
+                          {/* WhatsApp Share Button */}
                           <button
                             type="button"
-                            onClick={(e) => handleToggleSave(e, project.id)}
-                            aria-label={
-                              isSaved
-                                ? `Remove ${project.title} from saved`
-                                : `Save ${project.title}`
-                            }
-                            className={`absolute bottom-2 right-2 sm:bottom-3 sm:right-3 p-1.5 sm:p-2 rounded-full transition-all ${
-                              isSaved
-                                ? "bg-orange-500 text-white shadow"
-                                : "bg-white/80 hover:bg-white text-gray-600"
-                            }`}
+                            onClick={(e) => handleShareWhatsApp(e, project)}
+                            aria-label={`Share ${project.title} on WhatsApp`}
+                            title="Share on WhatsApp"
+                            className="absolute bottom-2.5 right-2.5 sm:bottom-3 sm:right-3 flex h-9 w-9 items-center justify-center rounded-full bg-white/95 text-[#25D366] shadow-md transition-all hover:scale-105 hover:bg-[#25D366] hover:text-white"
                           >
-                            <svg
-                              className="w-4 h-4 sm:w-5 sm:h-5"
-                              fill={isSaved ? "currentColor" : "none"}
-                              stroke="currentColor"
-                              viewBox="0 0 24 24"
-                            >
-                              <path
-                                strokeLinecap="round"
-                                strokeLinejoin="round"
-                                strokeWidth={2}
-                                d="M5 5a2 2 0 012-2h10a2 2 0 012 2v16l-7-4-7 4V5z"
-                              />
-                            </svg>
+                            <FaWhatsapp className="h-5 w-5" />
                           </button>
                         </div>
 
                         {/* Body */}
-                        <div className="property-card-body p-3 sm:p-4 flex flex-1 flex-col">
+                        <div className="property-card-body p-4 flex flex-1 flex-col">
                           <Link
                             href={`/projects/${project.slug}`}
                             onClick={() => markProjectSeen(project.id)}
                           >
-                            <h3 className="property-card-title text-base sm:text-lg font-bold text-gray-800 mb-2 line-clamp-2 hover:text-orange-600 transition-colors">
+                            <h3 className="property-card-title text-base sm:text-lg font-bold text-[#043927] mb-2 line-clamp-2 group-hover:text-[#b2965d] transition-colors">
                               {project.title}
                             </h3>
                           </Link>
 
-                          <p className="property-card-location text-gray-600 text-xs sm:text-sm mb-3 flex items-start line-clamp-2">
-                            <span className="mr-1 shrink-0">📍</span>
+                          <p className="property-card-location text-gray-600 text-xs sm:text-sm mb-3 flex items-start gap-1.5 line-clamp-2">
+                            <MapPin className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#b2965d]" />
                             <span>{project.location}</span>
                           </p>
 
                           <div className="property-card-metrics flex items-center justify-between mb-3 text-xs sm:text-sm text-gray-600 gap-2 flex-wrap">
                             {project.plot_size && (
-                              <span className="flex items-center">
-                                <span className="mr-1">📐</span>
+                              <span className="flex items-center gap-1.5">
+                                <Ruler className="h-3.5 w-3.5 text-[#b2965d]" />
                                 {project.plot_size}
                               </span>
                             )}
                             {project.possession && (
-                              <span className="flex items-center">
-                                <span className="mr-1">🗓️</span>
+                              <span className="flex items-center gap-1.5">
+                                <CalendarDays className="h-3.5 w-3.5 text-[#b2965d]" />
                                 {project.possession}
                               </span>
                             )}
@@ -986,19 +991,19 @@ export default function ProjectsGrid() {
                           <div className="property-card-badges mb-3">
                             <div className="flex flex-wrap gap-1.5 text-[11px]">
                               {project.property_type && (
-                                <span className="rounded-full px-2 py-1 font-semibold bg-rose-100 text-rose-700">
+                                <span className="rounded-full px-2.5 py-1 font-semibold bg-[#043927]/8 text-[#043927]">
                                   {project.property_type}
                                 </span>
                               )}
                               {project.images && project.images.length > 1 && (
-                                <span className="rounded-full px-2 py-1 font-semibold bg-amber-100 text-amber-800">
+                                <span className="rounded-full px-2.5 py-1 font-semibold bg-[#C9A45C]/15 text-[#7a5d22]">
                                   {project.images.length} Photos
                                 </span>
                               )}
                               <Link
                                 href={`/projects/${project.slug}#layout-plan`}
                                 onClick={() => markProjectSeen(project.id)}
-                                className="rounded-full px-2 py-1 font-semibold bg-emerald-100 text-emerald-800 hover:bg-emerald-200 transition"
+                                className="rounded-full border border-[#043927]/15 bg-[#f7f5ef] px-2.5 py-1 font-semibold text-[#043927] transition hover:bg-[#043927] hover:text-white"
                               >
                                 Layout Plan
                               </Link>
@@ -1012,14 +1017,14 @@ export default function ProjectsGrid() {
                                 {visibleTags.map((tag, index) => (
                                   <span
                                     key={`${project.id}-tag-${index}`}
-                                    className="text-xs bg-gray-100 text-gray-600 px-2 py-1 rounded truncate max-w-[140px]"
+                                    className="text-xs bg-[#f7f5ef] text-gray-700 px-2 py-1 rounded truncate max-w-[140px]"
                                     title={tag}
                                   >
                                     {tag}
                                   </span>
                                 ))}
                                 {remainingCount > 0 && (
-                                  <span className="text-xs text-gray-500">
+                                  <span className="text-xs font-medium text-[#b2965d]">
                                     +{remainingCount}
                                   </span>
                                 )}
@@ -1030,25 +1035,25 @@ export default function ProjectsGrid() {
                           {/* Key-Value Details */}
                           <div className="property-card-details mb-3 grid grid-cols-1 gap-1 text-xs text-gray-600">
                             {project.property_type && (
-                              <div className="flex justify-between gap-2 rounded bg-gray-50 px-2 py-1">
+                              <div className="flex justify-between gap-2 rounded-lg bg-[#fafaf8] border border-gray-100 px-2.5 py-1.5">
                                 <span>Category</span>
-                                <span className="font-semibold text-gray-800 truncate">
+                                <span className="font-semibold text-[#043927] truncate">
                                   {project.property_type}
                                 </span>
                               </div>
                             )}
                             {project.possession && (
-                              <div className="flex justify-between gap-2 rounded bg-gray-50 px-2 py-1">
+                              <div className="flex justify-between gap-2 rounded-lg bg-[#fafaf8] border border-gray-100 px-2.5 py-1.5">
                                 <span>Possession</span>
-                                <span className="font-semibold text-gray-800 truncate">
+                                <span className="font-semibold text-[#043927] truncate">
                                   {project.possession}
                                 </span>
                               </div>
                             )}
                             {project.plot_size && (
-                              <div className="flex justify-between gap-2 rounded bg-gray-50 px-2 py-1">
+                              <div className="flex justify-between gap-2 rounded-lg bg-[#fafaf8] border border-gray-100 px-2.5 py-1.5">
                                 <span>Area</span>
-                                <span className="font-semibold text-gray-800 truncate">
+                                <span className="font-semibold text-[#043927] truncate">
                                   {project.plot_size}
                                 </span>
                               </div>
@@ -1056,18 +1061,18 @@ export default function ProjectsGrid() {
                           </div>
 
                           {/* Footer */}
-                          <div className="property-card-footer mt-auto pt-3 border-t space-y-3">
+                          <div className="property-card-footer mt-auto pt-3 border-t border-gray-100 space-y-3">
                             <div className="flex items-center justify-between gap-3">
                               <div>
-                                <span className="text-lg sm:text-xl font-bold text-orange-600">
+                                <span className="text-lg sm:text-xl font-bold text-[#043927]">
                                   {project.price || "Price on Request"}
                                 </span>
-                                <p className="text-xs text-gray-500">
+                                <p className="text-xs font-medium text-[#b2965d]">
                                   {project.status || "Available"}
                                 </p>
                               </div>
                               <div className="text-right">
-                                <p className="text-xs font-semibold text-gray-700">
+                                <p className="text-xs font-semibold text-gray-500">
                                   Project #{project.id}
                                 </p>
                               </div>
@@ -1077,7 +1082,7 @@ export default function ProjectsGrid() {
                               <Link
                                 href={`/projects/${project.slug}`}
                                 onClick={() => markProjectSeen(project.id)}
-                                className="flex-1 bg-gray-800 hover:bg-gray-900 text-white px-2 sm:px-3 py-2 rounded-lg text-xs sm:text-sm transition-all duration-200 font-medium text-center"
+                                className="flex-1 bg-[#043927] hover:bg-[#032d20] text-white px-2 sm:px-3 py-2.5 rounded-xl text-xs sm:text-sm transition-all duration-200 font-semibold text-center"
                               >
                                 View Details
                               </Link>
@@ -1087,10 +1092,10 @@ export default function ProjectsGrid() {
                                   markProjectSeen(project.id);
                                   setEnquiryProject(project);
                                 }}
-                                className="flex-1 border border-orange-500 text-orange-500 hover:bg-orange-500 hover:text-white px-2 sm:px-3 py-2 rounded-lg text-xs sm:text-sm transition-all duration-200 relative font-medium text-center"
+                                className="flex-1 border border-[#C9A45C] text-[#043927] hover:bg-[#C9A45C] hover:text-[#111111] px-2 sm:px-3 py-2.5 rounded-xl text-xs sm:text-sm transition-all duration-200 relative font-semibold text-center"
                               >
                                 Contact
-                                <span className="absolute -top-1 -right-1 w-2 h-2 sm:w-3 sm:h-3 bg-red-500 rounded-full border border-white" />
+                                <span className="absolute -top-1 -right-1 w-2.5 h-2.5 bg-[#C9A45C] rounded-full border-2 border-white" />
                               </button>
                             </div>
                           </div>
@@ -1106,7 +1111,7 @@ export default function ProjectsGrid() {
                     type="button"
                     disabled={safeCurrentPage === 1}
                     onClick={() => handlePageChange(safeCurrentPage - 1)}
-                    className="rounded-lg border border-gray-300 bg-white px-4 py-2 text-sm font-semibold text-gray-700 transition hover:border-orange-500 hover:text-orange-500 disabled:cursor-not-allowed disabled:opacity-50"
+                    className="rounded-xl border border-gray-200 bg-white px-4 py-2 text-sm font-semibold text-[#043927] transition hover:border-[#C9A45C] hover:text-[#b2965d] disabled:cursor-not-allowed disabled:opacity-50"
                   >
                     Previous
                   </button>
@@ -1117,10 +1122,10 @@ export default function ProjectsGrid() {
                         key={page}
                         type="button"
                         onClick={() => handlePageChange(page)}
-                        className={`rounded-lg border px-4 py-2 text-sm font-semibold transition ${
+                        className={`rounded-xl border px-4 py-2 text-sm font-semibold transition ${
                           page === safeCurrentPage
-                            ? "border-orange-500 bg-orange-500 text-white"
-                            : "border-gray-300 bg-white text-gray-700 hover:border-orange-500 hover:text-orange-500"
+                            ? "border-[#043927] bg-[#043927] text-white"
+                            : "border-gray-200 bg-white text-[#043927] hover:border-[#C9A45C] hover:text-[#b2965d]"
                         }`}
                       >
                         {page}
@@ -1132,7 +1137,7 @@ export default function ProjectsGrid() {
                     type="button"
                     disabled={safeCurrentPage === totalPages}
                     onClick={() => handlePageChange(safeCurrentPage + 1)}
-                    className="rounded-lg border border-gray-300 bg-white px-4 py-2 text-sm font-semibold text-gray-700 transition hover:border-orange-500 hover:text-orange-500 disabled:cursor-not-allowed disabled:opacity-50"
+                    className="rounded-xl border border-gray-200 bg-white px-4 py-2 text-sm font-semibold text-[#043927] transition hover:border-[#C9A45C] hover:text-[#b2965d] disabled:cursor-not-allowed disabled:opacity-50"
                   >
                     Next
                   </button>

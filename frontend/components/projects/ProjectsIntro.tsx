@@ -13,7 +13,7 @@ export default function ProjectsIntro() {
 
         <div className="mt-8 space-y-5 text-base leading-8 text-gray-600 md:text-lg">
           <p>
-            Dholera Metro City is an active developer of{" "}
+            HR Realty International Pvt. Ltd. is an active developer of{" "}
             <span className="font-semibold text-[#043927]">
               residential projects at Dholera SIR
             </span>
@@ -29,7 +29,7 @@ export default function ProjectsIntro() {
 
           <p>
             Several projects have already been successfully sold out, with
-            more than 1,000 plots sold across Dholera Metro City projects. Our
+            more than 1,000 plots sold across HR Realty International Pvt. Ltd. projects. Our
             focus remains on providing transparent opportunities and
             investment-oriented residential developments.
           </p>
@@ -43,7 +43,7 @@ export default function ProjectsIntro() {
             Explore Projects
           </a>
 
-          
+
         </div>
       </div>
     </section>
