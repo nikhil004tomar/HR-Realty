@@ -266,6 +266,124 @@ export function getImageUrl(
 
 
 /* ============================================================
+   GOOGLE MAPS EMBED & EXTERNAL URL NORMALIZER
+============================================================ */
+
+/**
+ * Convert any pasted Google Maps link (share link, /place/, @lat,lng, ?q=,
+ * short URL, or raw <iframe> snippet) into a guaranteed-embeddable URL and
+ * preserve a clean external link for "Open in Google Maps".
+ */
+export function normalizeProjectMapUrls(
+  rawMapUrl?: string | null,
+  fallbackLocation?: string | null
+): { embedUrl: string; externalUrl: string } {
+  const defaultQuery = (fallbackLocation || "Dholera SIR, Gujarat").trim();
+  const fallbackEmbed = `https://www.google.com/maps?q=${encodeURIComponent(
+    defaultQuery
+  )}&output=embed`;
+  const fallbackExternal = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
+    defaultQuery
+  )}`;
+
+  let cleaned = (rawMapUrl || "").trim();
+  if (!cleaned) {
+    return { embedUrl: fallbackEmbed, externalUrl: fallbackExternal };
+  }
+
+  // Extract src="..." if an entire <iframe ...> HTML snippet was pasted
+  const iframeSrcMatch = cleaned.match(/<iframe[^>]+src=["']([^"']+)["']/i);
+  if (iframeSrcMatch?.[1]) {
+    cleaned = iframeSrcMatch[1].trim();
+  }
+
+  const isHttpUrl = /^https?:\/\//i.test(cleaned);
+  if (!isHttpUrl) {
+    return {
+      embedUrl: `https://www.google.com/maps?q=${encodeURIComponent(
+        cleaned
+      )}&output=embed`,
+      externalUrl: `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
+        cleaned
+      )}`,
+    };
+  }
+
+  // Already a Google Maps embeddable URL
+  if (
+    cleaned.includes("/maps/embed") ||
+    /[?&]output=embed(?:&|$)/i.test(cleaned)
+  ) {
+    return {
+      embedUrl: cleaned,
+      externalUrl: fallbackExternal,
+    };
+  }
+
+  // Extract precise !3dLAT!4dLNG coordinates if present
+  const dataCoordMatch = cleaned.match(/!3d(-?\d+(?:\.\d+)?)!4d(-?\d+(?:\.\d+)?)/);
+  if (dataCoordMatch) {
+    const coords = `${dataCoordMatch[1]},${dataCoordMatch[2]}`;
+    return {
+      embedUrl: `https://www.google.com/maps?q=${encodeURIComponent(
+        coords
+      )}&output=embed`,
+      externalUrl: cleaned,
+    };
+  }
+
+  // Extract @LAT,LNG coordinates from Google Maps URLs
+  const atCoordMatch = cleaned.match(/@(-?\d+(?:\.\d+)?),(-?\d+(?:\.\d+)?)/);
+  if (atCoordMatch) {
+    const coords = `${atCoordMatch[1]},${atCoordMatch[2]}`;
+    return {
+      embedUrl: `https://www.google.com/maps?q=${encodeURIComponent(
+        coords
+      )}&output=embed`,
+      externalUrl: cleaned,
+    };
+  }
+
+  try {
+    const parsed = new URL(cleaned);
+    const queryParam =
+      parsed.searchParams.get("q") ||
+      parsed.searchParams.get("query") ||
+      parsed.searchParams.get("ll");
+
+    if (queryParam) {
+      return {
+        embedUrl: `https://www.google.com/maps?q=${encodeURIComponent(
+          queryParam
+        )}&output=embed`,
+        externalUrl: cleaned,
+      };
+    }
+
+    // Extract place name from /maps/place/<Place+Name>/...
+    const placeMatch = parsed.pathname.match(/\/maps\/place\/([^/]+)/i);
+    if (placeMatch?.[1]) {
+      const placeName = decodeURIComponent(placeMatch[1].replace(/\+/g, " "));
+      return {
+        embedUrl: `https://www.google.com/maps?q=${encodeURIComponent(
+          placeName
+        )}&output=embed`,
+        externalUrl: cleaned,
+      };
+    }
+  } catch {
+    // Fall back safely below
+  }
+
+  // Non-embeddable share/short links (e.g. maps.app.goo.gl): embed using project location
+  return {
+    embedUrl: fallbackEmbed,
+    externalUrl: cleaned,
+  };
+}
+
+
+/* ============================================================
    GET ALL PROJECTS
 ============================================================ */
 

@@ -7,6 +7,7 @@ import ProjectLayoutPlan from "@/components/projects/layout-plan/ProjectLayoutPl
 import {
   ArrowLeft,
   ArrowRight,
+  ExternalLink,
   MapPin,
   Ruler,
   Building2,
@@ -17,6 +18,7 @@ import {
 import {
   getProject,
   getImageUrl,
+  normalizeProjectMapUrls,
 } from "@/lib/projects";
 
 const SITE_URL = "https://www.thehrrealty.com";
@@ -139,9 +141,27 @@ export default async function ProjectDetailPage({
    * ============================================================
    */
 
-  const mapUrl =
-    project.map_url ||
-    "https://www.google.com/maps?q=Dholera%20SIR%20Gujarat&output=embed";
+  let rawMapUrl = project.map_url;
+  if (
+    rawMapUrl &&
+    /^https?:\/\/(?:maps\.app\.goo\.gl|goo\.gl\/maps)\//i.test(rawMapUrl.trim())
+  ) {
+    try {
+      const resolvedRes = await fetch(rawMapUrl.trim(), {
+        method: "HEAD",
+        redirect: "follow",
+        signal: AbortSignal.timeout(1500),
+      });
+      if (resolvedRes.url) {
+        rawMapUrl = resolvedRes.url;
+      }
+    } catch {
+      // Fall back to project location embed if redirect lookup times out
+    }
+  }
+
+  const { embedUrl: mapUrl, externalUrl: externalMapUrl } =
+    normalizeProjectMapUrls(rawMapUrl, project.location);
 
   const projectSchema = {
     "@context": "https://schema.org",
@@ -613,26 +633,47 @@ export default async function ProjectDetailPage({
 
         <div className="mx-auto max-w-7xl px-6 lg:px-8">
 
-          <div className="mb-10">
+          <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
 
-            <p className="mb-3 text-sm font-semibold uppercase tracking-[0.2em] text-[#b2965d]">
-              Location
-            </p>
+            <div>
+
+              <p className="mb-3 text-sm font-semibold uppercase tracking-[0.2em] text-[#b2965d]">
+                Location
+              </p>
 
 
-            <h2 className="text-3xl font-semibold text-[#043927] md:text-4xl">
-              Project Location
-            </h2>
+              <h2 className="text-3xl font-semibold text-[#043927] md:text-4xl">
+                Project Location
+              </h2>
+
+              <p className="mt-2 flex items-center gap-2 text-sm text-gray-600">
+                <MapPin size={16} className="shrink-0 text-[#b2965d]" />
+                <span>{project.location}</span>
+              </p>
+
+            </div>
+
+            <a
+              href={externalMapUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-2 rounded-full border border-[#043927]/20 bg-white px-5 py-2.5 text-sm font-semibold text-[#043927] transition hover:border-[#b2965d] hover:bg-[#fafaf8]"
+            >
+              Open in Google Maps
+              <ExternalLink size={15} />
+            </a>
 
           </div>
 
 
-          <div className="overflow-hidden rounded-3xl border border-gray-200">
+          <div className="overflow-hidden rounded-3xl border border-gray-200 bg-gray-100">
 
             <iframe
               src={mapUrl}
               className="h-[400px] w-full border-0"
               loading="lazy"
+              allowFullScreen
+              referrerPolicy="no-referrer-when-downgrade"
               title={`${project.title} location`}
             />
 
