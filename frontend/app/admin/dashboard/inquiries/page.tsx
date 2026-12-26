@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
 import {
   Phone,
   Mail,
@@ -36,6 +37,7 @@ interface Inquiry {
 // ============================================================
 
 export default function InquiriesPage() {
+  const router = useRouter();
   const [inquiries, setInquiries] = useState<Inquiry[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -44,7 +46,7 @@ export default function InquiriesPage() {
   // LOAD INQUIRIES
   // ==========================================================
 
-  const loadInquiries = async () => {
+  const loadInquiries = useCallback(async () => {
     try {
       setLoading(true);
       setError("");
@@ -62,7 +64,7 @@ export default function InquiriesPage() {
       );
 
       if (!token) {
-        window.location.href = "/admin/login";
+        router.replace("/admin/login");
         return;
       }
 
@@ -95,7 +97,7 @@ export default function InquiriesPage() {
         );
 
         removeToken();
-        window.location.href = "/admin/login";
+        router.replace("/admin/login");
         return;
       }
 
@@ -147,15 +149,18 @@ export default function InquiriesPage() {
     } finally {
       setLoading(false);
     }
-  };
+  }, [router]);
 
   // ==========================================================
   // LOAD WHEN PAGE OPENS
   // ==========================================================
 
   useEffect(() => {
-    loadInquiries();
-  }, []);
+    const timer = setTimeout(() => {
+      void loadInquiries();
+    }, 0);
+    return () => clearTimeout(timer);
+  }, [loadInquiries]);
 
   // ==========================================================
   // UPDATE STATUS
@@ -169,7 +174,7 @@ export default function InquiriesPage() {
       const token = getToken();
 
       if (!token) {
-        window.location.href = "/admin/login";
+        router.replace("/admin/login");
         return;
       }
 
@@ -201,7 +206,7 @@ export default function InquiriesPage() {
 
       if (response.status === 401) {
         removeToken();
-        window.location.href = "/admin/login";
+        router.replace("/admin/login");
         return;
       }
 
@@ -269,8 +274,7 @@ export default function InquiriesPage() {
       const token = getToken();
 
       if (!token) {
-        window.location.href =
-          "/admin/login";
+        router.replace("/admin/login");
         return;
       }
 
@@ -297,8 +301,7 @@ export default function InquiriesPage() {
 
       if (response.status === 401) {
         removeToken();
-        window.location.href =
-          "/admin/login";
+        router.replace("/admin/login");
         return;
       }
 

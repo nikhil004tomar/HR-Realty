@@ -64,7 +64,7 @@ export default function SmartCitySection() {
             <div className="mt-7 h-px w-20 bg-white/40" />
 
             <p className="mt-7 text-sm leading-7 text-white/65 sm:text-base sm:leading-8 lg:text-lg">
-              Dholera Smart City is India's first greenfield smart city and
+              Dholera Smart City is India&apos;s first greenfield smart city and
               part of the revolutionary{" "}
               <strong className="font-semibold text-white">
                 Dholera SIR

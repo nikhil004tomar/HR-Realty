@@ -228,16 +228,11 @@ export default function OurProjects() {
     const image =
       getProjectImage(currentProject);
 
-    if (image === FALLBACK_IMAGE) {
+    if (image === FALLBACK_IMAGE || !currentProject.updated_at) {
       return image;
     }
 
-    const version =
-      currentProject.updated_at
-        ? encodeURIComponent(
-            currentProject.updated_at
-          )
-        : Date.now();
+    const version = encodeURIComponent(currentProject.updated_at);
 
     return `${image}${
       image.includes("?")

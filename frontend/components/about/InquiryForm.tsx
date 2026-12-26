@@ -27,7 +27,7 @@ export default function InquiryForm() {
           </h2>
 
           <p className="mt-4 text-neutral-500">
-            Share your details and we'll get back to you with expert guidance.
+            Share your details and we&apos;ll get back to you with expert guidance.
           </p>
         </div>
 

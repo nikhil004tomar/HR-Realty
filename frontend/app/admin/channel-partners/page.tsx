@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
 import {
   Phone,
   Mail,
@@ -33,6 +34,7 @@ interface ChannelPartner {
 const TOKEN_KEY = "hr_realty_admin_token";
 
 export default function ChannelPartnersAdminPage() {
+  const router = useRouter();
   const [partners, setPartners] =
     useState<ChannelPartner[]>([]);
 
@@ -46,7 +48,7 @@ export default function ChannelPartnersAdminPage() {
   // LOAD CHANNEL PARTNERS
   // ==========================================================
 
-  async function loadPartners() {
+  const loadPartners = useCallback(async () => {
     try {
       setLoading(true);
       setError("");
@@ -54,7 +56,7 @@ export default function ChannelPartnersAdminPage() {
       const token = getToken();
 
       if (!token) {
-        window.location.href = "/admin/login";
+        router.replace("/admin/login");
         return;
       }
 
@@ -78,7 +80,7 @@ export default function ChannelPartnersAdminPage() {
 
       if (response.status === 401) {
         localStorage.removeItem(TOKEN_KEY);
-        window.location.href = "/admin/login";
+        router.replace("/admin/login");
         return;
       }
 
@@ -126,15 +128,18 @@ export default function ChannelPartnersAdminPage() {
     } finally {
       setLoading(false);
     }
-  }
+  }, [router]);
 
   // ==========================================================
   // INITIAL LOAD
   // ==========================================================
 
   useEffect(() => {
-    loadPartners();
-  }, []);
+    const timer = setTimeout(() => {
+      void loadPartners();
+    }, 0);
+    return () => clearTimeout(timer);
+  }, [loadPartners]);
 
   // ==========================================================
   // UPDATE STATUS
@@ -148,7 +153,7 @@ export default function ChannelPartnersAdminPage() {
       const token = getToken();
 
       if (!token) {
-        window.location.href = "/admin/login";
+        router.replace("/admin/login");
         return;
       }
 
@@ -175,7 +180,7 @@ export default function ChannelPartnersAdminPage() {
 
       if (response.status === 401) {
         localStorage.removeItem(TOKEN_KEY);
-        window.location.href = "/admin/login";
+        router.replace("/admin/login");
         return;
       }
 
@@ -235,7 +240,7 @@ export default function ChannelPartnersAdminPage() {
       const token = getToken();
 
       if (!token) {
-        window.location.href = "/admin/login";
+        router.replace("/admin/login");
         return;
       }
 
@@ -257,7 +262,7 @@ export default function ChannelPartnersAdminPage() {
 
       if (response.status === 401) {
         localStorage.removeItem(TOKEN_KEY);
-        window.location.href = "/admin/login";
+        router.replace("/admin/login");
         return;
       }
 

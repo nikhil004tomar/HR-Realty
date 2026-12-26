@@ -78,7 +78,10 @@ export default function MapsPage() {
   }, [selectedCategory]);
 
   useEffect(() => {
-    loadMapsData();
+    const timer = setTimeout(() => {
+      void loadMapsData();
+    }, 0);
+    return () => clearTimeout(timer);
   }, [loadMapsData]);
 
   // Filtered maps
@@ -442,7 +445,7 @@ export default function MapsPage() {
                 No maps found matching your query
               </p>
               <p className="mt-1 text-xs text-gray-500">
-                Try selecting "All Maps" or resetting your search filter.
+                Try selecting &ldquo;All Maps&rdquo; or resetting your search filter.
               </p>
               <button
                 onClick={() => {

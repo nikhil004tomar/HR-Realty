@@ -729,7 +729,7 @@ export default function RunningCompletedProjectsPage() {
                 <span className="h-px w-10 bg-[#C9A45C]" />
 
                 <span className="text-xs font-bold uppercase tracking-[0.2em] text-[#C9A45C]">
-                  Dholera's Emerging Industrial Ecosystem
+                  Dholera&apos;s Emerging Industrial Ecosystem
                 </span>
 
               </div>
@@ -750,7 +750,7 @@ export default function RunningCompletedProjectsPage() {
               <p className="mt-5 text-sm leading-7 text-white/55">
                 The combination of the semiconductor fab, airport, expressway,
                 rail connectivity and industrial infrastructure is intended
-                to strengthen Dholera's position as a major manufacturing and
+                to strengthen Dholera&apos;s position as a major manufacturing and
                 investment region.
               </p>
 

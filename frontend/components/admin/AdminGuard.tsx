@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useSyncExternalStore } from "react";
 import { useRouter } from "next/navigation";
 import { getToken } from "@/lib/auth";
 
@@ -8,29 +8,26 @@ interface AdminGuardProps {
   children: React.ReactNode;
 }
 
+const subscribeNoop = () => () => {};
+
 export default function AdminGuard({
   children,
 }: AdminGuardProps) {
   const router = useRouter();
-  const [checking, setChecking] = useState(true);
+  const mounted = useSyncExternalStore(
+    subscribeNoop,
+    () => true,
+    () => false
+  );
+  const token = mounted ? getToken() : null;
 
   useEffect(() => {
-    const token = getToken();
-
-    console.log("================================");
-    console.log("ADMIN GUARD");
-    console.log("TOKEN:", token ? "FOUND" : "NOT FOUND");
-    console.log("================================");
-
-    if (!token) {
+    if (mounted && !token) {
       router.replace("/admin/login");
-      return;
     }
+  }, [mounted, token, router]);
 
-    setChecking(false);
-  }, [router]);
-
-  if (checking) {
+  if (!mounted || !token) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-gray-50">
         <div className="text-center">

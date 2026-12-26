@@ -339,7 +339,7 @@ export default function KalpasarPage() {
                 <p>
                   The proposed crossing is intended to provide a shorter
                   regional connection between the Saurashtra side and South
-                  Gujarat, subject to the project's approvals, studies and
+                  Gujarat, subject to the project&apos;s approvals, studies and
                   eventual implementation.
                 </p>
 

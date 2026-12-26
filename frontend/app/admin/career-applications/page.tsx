@@ -194,7 +194,10 @@ export default function CareerApplicationsPage() {
   );
 
   useEffect(() => {
-    loadApplications();
+    const timer = setTimeout(() => {
+      void loadApplications();
+    }, 0);
+    return () => clearTimeout(timer);
   }, [loadApplications]);
 
   // ==========================================================

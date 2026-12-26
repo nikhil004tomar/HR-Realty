@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 
@@ -47,6 +47,84 @@ interface DashboardStats {
 }
 
 
+function StatCard({
+  title,
+  value,
+  icon,
+  href,
+  description,
+}: {
+  title: string;
+  value: number;
+  icon: React.ReactNode;
+  href: string;
+  description: string;
+}) {
+  return (
+    <Link
+      href={href}
+      className="
+        group
+        rounded-2xl
+        border
+        border-gray-200
+        bg-white
+        p-6
+        shadow-sm
+        transition-all
+        duration-300
+        hover:-translate-y-1
+        hover:shadow-xl
+      "
+    >
+      <div className="flex items-start justify-between">
+        <div
+          className="
+            flex
+            h-12
+            w-12
+            items-center
+            justify-center
+            rounded-xl
+            bg-[#043927]
+            text-white
+            transition-transform
+            duration-300
+            group-hover:scale-110
+          "
+        >
+          {icon}
+        </div>
+
+        <ChevronRight
+          size={20}
+          className="
+            text-gray-300
+            transition-all
+            duration-300
+            group-hover:translate-x-1
+            group-hover:text-[#043927]
+          "
+        />
+      </div>
+
+      <div className="mt-6">
+        <p className="text-sm font-medium text-gray-500">
+          {title}
+        </p>
+
+        <p className="mt-1 text-3xl font-bold text-gray-900">
+          {value}
+        </p>
+
+        <p className="mt-2 text-xs text-gray-400">
+          {description}
+        </p>
+      </div>
+    </Link>
+  );
+}
+
 // ============================================================
 // COMPONENT
 // ============================================================
@@ -71,11 +149,7 @@ export default function AdminDashboardPage() {
   // LOAD DASHBOARD
   // ==========================================================
 
-  useEffect(() => {
-    loadDashboard();
-  }, []);
-
-  async function loadDashboard() {
+  const loadDashboard = useCallback(async () => {
     setLoading(true);
     setError("");
 
@@ -144,7 +218,14 @@ export default function AdminDashboardPage() {
     } finally {
       setLoading(false);
     }
-  }
+  }, [router]);
+
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      void loadDashboard();
+    }, 0);
+    return () => clearTimeout(timer);
+  }, [loadDashboard]);
 
 
   // ==========================================================
@@ -160,92 +241,6 @@ export default function AdminDashboardPage() {
     }
 
     router.replace("/admin/login");
-  }
-
-
-  // ==========================================================
-  // STAT CARD
-  // ==========================================================
-
-  function StatCard({
-    title,
-    value,
-    icon,
-    href,
-    description,
-  }: {
-    title: string;
-    value: number;
-    icon: React.ReactNode;
-    href: string;
-    description: string;
-  }) {
-    return (
-      <Link
-        href={href}
-        className="
-          group
-          rounded-2xl
-          border
-          border-gray-200
-          bg-white
-          p-6
-          shadow-sm
-          transition-all
-          duration-300
-          hover:-translate-y-1
-          hover:shadow-xl
-        "
-      >
-        <div className="flex items-start justify-between">
-
-          <div
-            className="
-              flex
-              h-12
-              w-12
-              items-center
-              justify-center
-              rounded-xl
-              bg-[#043927]
-              text-white
-              transition-transform
-              duration-300
-              group-hover:scale-110
-            "
-          >
-            {icon}
-          </div>
-
-          <ChevronRight
-            size={20}
-            className="
-              text-gray-300
-              transition-all
-              duration-300
-              group-hover:translate-x-1
-              group-hover:text-[#043927]
-            "
-          />
-        </div>
-
-        <div className="mt-6">
-
-          <p className="text-sm font-medium text-gray-500">
-            {title}
-          </p>
-
-          <p className="mt-1 text-3xl font-bold text-gray-900">
-            {value}
-          </p>
-
-          <p className="mt-2 text-xs text-gray-400">
-            {description}
-          </p>
-
-        </div>
-      </Link>
-    );
   }
 
 

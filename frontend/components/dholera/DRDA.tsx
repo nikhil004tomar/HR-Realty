@@ -239,7 +239,7 @@ export default function DRDA() {
             </h2>
 
             <p className="mt-5 text-sm leading-7 text-gray-500 sm:text-base">
-              The authority's role covers planning, development regulation,
+              The authority&apos;s role covers planning, development regulation,
               infrastructure, and financial functions within the applicable
               Special Investment Region framework.
             </p>

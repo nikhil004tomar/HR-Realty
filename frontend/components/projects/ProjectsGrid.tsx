@@ -913,7 +913,7 @@ export default function ProjectsGrid() {
                           <Link
                             href={`/projects/${project.slug}`}
                             onClick={() => markProjectSeen(project.id)}
-                            className="block h-full w-full"
+                            className="relative block h-full w-full"
                           >
                             {primaryImage ? (
                               <Image

@@ -195,7 +195,11 @@ export default function TeamAdminPage() {
   }
 
   useEffect(() => {
-    loadMembers();
+    const timer = setTimeout(() => {
+      void loadMembers();
+    }, 0);
+    return () => clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   /* ==========================================================

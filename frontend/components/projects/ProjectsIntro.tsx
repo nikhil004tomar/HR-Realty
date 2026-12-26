@@ -23,7 +23,7 @@ export default function ProjectsIntro() {
 
           <p>
             With multiple projects across Dholera SIR, our developments are
-            positioned to benefit from the city's expanding infrastructure,
+            positioned to benefit from the city&apos;s expanding infrastructure,
             connectivity and economic potential.
           </p>
 

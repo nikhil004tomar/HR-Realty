@@ -245,7 +245,7 @@ export default function ABCDBuildingPage() {
 
               <p>
                 The facility forms part of the wider infrastructure framework
-                being developed for Dholera SIR and supports the region's
+                being developed for Dholera SIR and supports the region&apos;s
                 planned industrial and smart-city ecosystem.
               </p>
             </div>
@@ -435,7 +435,7 @@ export default function ABCDBuildingPage() {
 
                 <p>
                   Its location places the administrative facility within the
-                  wider planned development framework of Dholera's activation
+                  wider planned development framework of Dholera&apos;s activation
                   and industrial areas.
                 </p>
 

@@ -9,7 +9,7 @@ export default function BulkLandHero() {
       <div className="relative h-[300px] sm:h-[350px] lg:h-[420px]">
         {/* Hero Image */}
         <Image
-          src="/images/bulk-land/bulk-land1.webp"
+          src="/images/bulk-land/bulkland1.webp"
           alt="Bulk land opportunities in Dholera SIR"
           fill
           priority

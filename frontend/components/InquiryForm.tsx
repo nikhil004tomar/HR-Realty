@@ -96,7 +96,7 @@ export default function InquiryForm() {
          HANDLE RESPONSE
       ===================================================== */
 
-      let data: any = null;
+      let data: { detail?: string; message?: string } | null = null;
 
       try {
         data = await response.json();

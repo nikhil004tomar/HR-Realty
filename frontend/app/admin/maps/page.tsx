@@ -154,7 +154,11 @@ export default function AdminMapsPage() {
   }
 
   useEffect(() => {
-    loadMaps();
+    const timer = setTimeout(() => {
+      void loadMaps();
+    }, 0);
+    return () => clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   // ==========================================================

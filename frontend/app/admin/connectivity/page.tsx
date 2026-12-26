@@ -248,7 +248,10 @@ export default function AdminConnectivityPage() {
   // ==========================================================
 
   useEffect(() => {
-    loadConnectivity();
+    const timer = setTimeout(() => {
+      void loadConnectivity();
+    }, 0);
+    return () => clearTimeout(timer);
   }, [loadConnectivity]);
 
 
@@ -859,9 +862,9 @@ export default function AdminConnectivityPage() {
         current.map((entry) =>
           entry.id === item.id
             ? {
-                ...entry,
-                images: updatedImages,
-              }
+              ...entry,
+              images: updatedImages,
+            }
             : entry
         )
       );
@@ -1057,11 +1060,10 @@ export default function AdminConnectivityPage() {
               >
 
                 <RefreshCw
-                  className={`h-4 w-4 ${
-                    refreshing
+                  className={`h-4 w-4 ${refreshing
                       ? "animate-spin"
                       : ""
-                  }`}
+                    }`}
                 />
 
                 Refresh
@@ -1446,11 +1448,10 @@ export default function AdminConnectivityPage() {
                             </h2>
 
                             <span
-                              className={`rounded-full px-3 py-1 text-[11px] font-bold uppercase tracking-wider ${
-                                item.is_published
+                              className={`rounded-full px-3 py-1 text-[11px] font-bold uppercase tracking-wider ${item.is_published
                                   ? "bg-green-100 text-green-700"
                                   : "bg-gray-100 text-gray-500"
-                              }`}
+                                }`}
                             >
                               {item.is_published
                                 ? "Published"
@@ -1558,7 +1559,7 @@ export default function AdminConnectivityPage() {
                         >
 
                           {deletingId ===
-                          item.id ? (
+                            item.id ? (
                             <Loader2 className="h-4 w-4 animate-spin" />
                           ) : (
                             <Trash2 className="h-4 w-4" />
@@ -1849,14 +1850,14 @@ export default function AdminConnectivityPage() {
                           <label className="inline-flex cursor-pointer items-center justify-center gap-2 rounded-xl bg-[#043927] px-5 py-3 text-sm font-semibold text-white transition hover:bg-[#032d20]">
 
                             {uploadingId ===
-                            item.id ? (
+                              item.id ? (
                               <Loader2 className="h-4 w-4 animate-spin" />
                             ) : (
                               <Upload className="h-4 w-4" />
                             )}
 
                             {uploadingId ===
-                            item.id
+                              item.id
                               ? "Uploading..."
                               : "Upload Image"}
 
@@ -1941,9 +1942,8 @@ export default function AdminConnectivityPage() {
                                         )}
                                         alt={
                                           image.original_name ||
-                                          `${item.title} image ${
-                                            index +
-                                            1
+                                          `${item.title} image ${index +
+                                          1
                                           }`
                                         }
                                         className="h-full w-full object-contain"
@@ -2002,7 +2002,7 @@ export default function AdminConnectivityPage() {
                                             item
                                               .images
                                               .length -
-                                              1
+                                            1
                                           }
                                           onClick={() =>
                                             moveImage(
@@ -2033,7 +2033,7 @@ export default function AdminConnectivityPage() {
                                         >
 
                                           {deletingImageId ===
-                                          image.id ? (
+                                            image.id ? (
                                             <Loader2 className="h-4 w-4 animate-spin" />
                                           ) : (
                                             <Trash2 className="h-4 w-4" />

@@ -28,7 +28,7 @@ export const metadata: Metadata = {
     type: "website",
     images: [
       {
-        url: "/images/bulk-land/bulk-land1.webp",
+        url: "/images/bulk-land/bulkland1.webp",
         width: 1200,
         height: 630,
         alt: "Careers at HR Realty International",
@@ -40,7 +40,7 @@ export const metadata: Metadata = {
     title: "Careers at HR Realty International",
     description:
       "Explore career opportunities with HR Realty International.",
-    images: ["/images/bulk-land/bulk-land1.webp"],
+    images: ["/images/bulk-land/bulkland1.webp"],
   },
   robots: {
     index: true,
@@ -95,7 +95,7 @@ export default function CareersPage() {
         <div className="relative min-h-[420px] sm:min-h-[480px] lg:min-h-[540px]">
 
           <Image
-            src="/images/bulk-land/bulk-land1.webp"
+            src="/images/bulk-land/bulkland1.webp"
             alt="Careers at HR Realty International"
             fill
             priority

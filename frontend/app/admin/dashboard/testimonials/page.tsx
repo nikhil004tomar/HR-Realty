@@ -123,7 +123,11 @@ export default function TestimonialsAdminPage() {
   }
 
   useEffect(() => {
-    loadTestimonials();
+    const timer = setTimeout(() => {
+      void loadTestimonials();
+    }, 0);
+    return () => clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   // ============================================================
@@ -804,7 +808,7 @@ export default function TestimonialsAdminPage() {
                     <div className="mt-6 rounded-2xl bg-gray-50 p-5">
 
                       <p className="whitespace-pre-line leading-7 text-gray-600">
-                        "{testimonial.message}"
+                        &ldquo;{testimonial.message}&rdquo;
                       </p>
 
                     </div>
@@ -900,7 +904,7 @@ export default function TestimonialsAdminPage() {
                 </h2>
 
                 <p className="mt-1 text-sm text-gray-500">
-                  Add the client's testimonial information.
+                  Add the client&apos;s testimonial information.
                 </p>
 
               </div>

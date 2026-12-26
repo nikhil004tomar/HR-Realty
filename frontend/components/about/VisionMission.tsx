@@ -23,7 +23,7 @@ export default function VisionMission() {
           </h2>
 
           <p className="mx-auto mt-4 max-w-2xl text-sm leading-7 text-black/55 sm:text-base">
-            To become India's most trusted real estate company by building the nation's largest and most successful Channel Partner-driven network.
+            To become India&apos;s most trusted real estate company by building the nation&apos;s largest and most successful Channel Partner-driven network.
             Our vision and mission guide our commitment to
             building a sustainable, future-ready and
             progressive real estate ecosystem.
@@ -146,7 +146,7 @@ export default function VisionMission() {
                 </span>
 
                 <p className="text-sm leading-7 text-white/70 sm:text-base">
-                  To build India's largest, most trusted, and high-performing Channel Partner network by empowering our associates with transparent business practices, quality real estate opportunities, continuous training, innovative marketing support, and rewarding growth opportunities.
+                  To build India&apos;s largest, most trusted, and high-performing Channel Partner network by empowering our associates with transparent business practices, quality real estate opportunities, continuous training, innovative marketing support, and rewarding growth opportunities.
                 </p>
 
               </div>
