@@ -3,13 +3,16 @@
 import { useEffect, useState, useMemo, useCallback } from "react";
 import {
   ArrowUpRight,
-  Images,
-  Play,
-  Search,
-  X,
-  Loader2,
-  RefreshCw,
   Film,
+  Images,
+  LayoutGrid,
+  Loader2,
+  Play,
+  RefreshCw,
+  Rows3,
+  Search,
+  Sparkles,
+  X,
 } from "lucide-react";
 import {
   getPublicGallery,
@@ -23,25 +26,44 @@ import {
 } from "@/lib/gallery";
 import GalleryModal from "./GalleryModal";
 
+type MediaTypeFilter = "all" | "image" | "video";
+type ViewMode = "mosaic" | "grid";
+
 export default function GalleryGrid() {
   const [items, setItems] = useState<GalleryItem[]>(FALLBACK_GALLERY_ITEMS);
   const [activeCategory, setActiveCategory] = useState<DisplayCategory>("All");
+  const [mediaFilter, setMediaFilter] = useState<MediaTypeFilter>("all");
+  const [viewMode, setViewMode] = useState<ViewMode>("mosaic");
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedItem, setSelectedItem] = useState<GalleryItem | null>(null);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(false);
 
-  // Fetch from backend API
-  const loadGalleryData = useCallback(async () => {
-    setLoading(true);
-    try {
-      const backendCategory = CATEGORY_MAP[activeCategory];
-      const data = await getPublicGallery(
-        backendCategory === "all" ? undefined : backendCategory
-      );
+  useEffect(() => {
+    let active = true;
 
-      if (data && data.length > 0) {
-        setItems(data);
-      } else {
+    async function fetchGallery() {
+      try {
+        const backendCategory = CATEGORY_MAP[activeCategory];
+        const data = await getPublicGallery(
+          backendCategory === "all" ? undefined : backendCategory
+        );
+        if (!active) return;
+
+        if (data && data.length > 0) {
+          setItems(data);
+        } else if (backendCategory === "all") {
+          setItems(FALLBACK_GALLERY_ITEMS);
+        } else {
+          setItems(
+            FALLBACK_GALLERY_ITEMS.filter(
+              (item) => item.category === backendCategory
+            )
+          );
+        }
+      } catch (err) {
+        if (!active) return;
+        console.warn("Using curated fallback gallery due to:", err);
+        const backendCategory = CATEGORY_MAP[activeCategory];
         if (backendCategory === "all") {
           setItems(FALLBACK_GALLERY_ITEMS);
         } else {
@@ -51,45 +73,38 @@ export default function GalleryGrid() {
             )
           );
         }
+      } finally {
+        if (active) {
+          setLoading(false);
+        }
       }
-    } catch (err) {
-      console.warn("Using curated fallback gallery due to:", err);
-      const backendCategory = CATEGORY_MAP[activeCategory];
-      if (backendCategory === "all") {
-        setItems(FALLBACK_GALLERY_ITEMS);
-      } else {
-        setItems(
-          FALLBACK_GALLERY_ITEMS.filter(
-            (item) => item.category === backendCategory
-          )
-        );
-      }
-    } finally {
-      setLoading(false);
     }
+
+    fetchGallery();
+
+    return () => {
+      active = false;
+    };
   }, [activeCategory]);
 
-  useEffect(() => {
-    loadGalleryData();
-  }, [loadGalleryData]);
-
-  // Client-side search and category filtering
   const filteredItems = useMemo(() => {
+    const backendCategory = CATEGORY_MAP[activeCategory];
+    const q = searchQuery.toLowerCase().trim();
+
     return items.filter((item) => {
-      const backendCategory = CATEGORY_MAP[activeCategory];
       const matchesCategory =
         backendCategory === "all" || item.category === backendCategory;
-
-      const q = searchQuery.toLowerCase().trim();
+      const matchesMedia =
+        mediaFilter === "all" || item.media_type === mediaFilter;
       const matchesSearch =
         !q ||
         item.title.toLowerCase().includes(q) ||
         (item.description && item.description.toLowerCase().includes(q)) ||
         (item.alt_text && item.alt_text.toLowerCase().includes(q));
 
-      return matchesCategory && matchesSearch;
+      return matchesCategory && matchesMedia && matchesSearch;
     });
-  }, [items, activeCategory, searchQuery]);
+  }, [items, activeCategory, mediaFilter, searchQuery]);
 
   const selectedIndex = selectedItem
     ? filteredItems.findIndex((item) => item.id === selectedItem.id)
@@ -114,39 +129,44 @@ export default function GalleryGrid() {
       className="bg-white px-6 py-20 md:px-12 lg:px-20"
     >
       <div className="mx-auto max-w-7xl">
-        {/* HEADER & SEARCH BAR */}
-        <div className="mb-10 flex flex-col justify-between gap-6 md:flex-row md:items-end">
+        {/* HEADER & CONTROLS */}
+        <div className="mb-10 flex flex-col justify-between gap-6 lg:flex-row lg:items-end">
           <div>
-            <p className="mb-3 text-xs font-bold uppercase tracking-[0.3em] text-[#a17d37]">
-              The Collection
-            </p>
+            <div className="mb-3 flex items-center gap-3">
+              <span className="h-px w-8 bg-[#C9A45C]" />
+              <p className="text-xs font-bold uppercase tracking-[0.3em] text-[#a17d37]">
+                Curated Collection
+              </p>
+            </div>
             <h2 className="text-4xl font-light text-[#043927] md:text-5xl">
-              Explore Our Gallery
+              Visual Archive &amp;{" "}
+              <span className="font-semibold">Showcase</span>
             </h2>
             <p className="mt-3 max-w-lg text-sm text-gray-500">
-              Browse through verified on-ground photos, master plans, video
-              tours, and corporate milestones.
+              Switch between editorial Bento Mosaic and Grid layouts, or filter
+              directly by photos and video tours.
             </p>
           </div>
 
-          <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
+          <div className="flex flex-wrap items-center gap-3">
             {/* Search Input */}
             <div className="relative w-full sm:w-64">
               <Search
-                size={16}
-                className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400"
+                size={15}
+                className="absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400"
               />
               <input
                 type="text"
-                placeholder="Search media..."
+                placeholder="Search moments..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                className="w-full rounded-none border border-gray-200 bg-[#fafaf7] py-2.5 pl-9 pr-3 text-xs outline-none transition focus:border-[#C9A45C] focus:bg-white"
+                className="w-full rounded-full border border-gray-200 bg-[#f7f5ef] py-2.5 pl-10 pr-8 text-xs text-gray-800 outline-none transition focus:border-[#C9A45C] focus:bg-white"
               />
               {searchQuery && (
                 <button
+                  type="button"
                   onClick={() => setSearchQuery("")}
-                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-700"
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-700"
                   aria-label="Clear search"
                 >
                   <X size={14} />
@@ -154,67 +174,148 @@ export default function GalleryGrid() {
               )}
             </div>
 
-            {/* Items Badge */}
-            <div className="flex shrink-0 items-center gap-2 border border-gray-100 bg-[#f8f8f5] px-4 py-2.5 text-xs text-gray-600">
-              <Images size={16} className="text-[#C9A45C]" />
-              <span>
-                {filteredItems.length}{" "}
-                {filteredItems.length === 1 ? "Item" : "Items"}
-              </span>
+            {/* Photos / Videos Pill Switch */}
+            <div className="inline-flex rounded-full border border-gray-200 bg-[#f7f5ef] p-1">
+              {(
+                [
+                  ["all", "All"],
+                  ["image", "Photos"],
+                  ["video", "Videos"],
+                ] as const
+              ).map(([value, label]) => (
+                <button
+                  key={value}
+                  type="button"
+                  onClick={() => setMediaFilter(value)}
+                  className={`rounded-full px-3.5 py-1.5 text-[11px] font-semibold transition ${
+                    mediaFilter === value
+                      ? "bg-[#043927] text-white shadow-xs"
+                      : "text-gray-600 hover:text-[#043927]"
+                  }`}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+
+            {/* Mosaic vs Grid Switch */}
+            <div
+              className="hidden rounded-full border border-gray-200 bg-[#f7f5ef] p-1 sm:inline-flex"
+              aria-label="Gallery layout view"
+            >
+              <button
+                type="button"
+                onClick={() => setViewMode("mosaic")}
+                title="Bento Mosaic View"
+                className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[11px] font-semibold transition ${
+                  viewMode === "mosaic"
+                    ? "bg-[#C9A45C] text-[#043927] shadow-xs"
+                    : "text-gray-600 hover:text-[#043927]"
+                }`}
+              >
+                <Rows3 size={13} />
+                Mosaic
+              </button>
+              <button
+                type="button"
+                onClick={() => setViewMode("grid")}
+                title="Uniform Grid View"
+                className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[11px] font-semibold transition ${
+                  viewMode === "grid"
+                    ? "bg-[#C9A45C] text-[#043927] shadow-xs"
+                    : "text-gray-600 hover:text-[#043927]"
+                }`}
+              >
+                <LayoutGrid size={13} />
+                Grid
+              </button>
             </div>
           </div>
         </div>
 
-        {/* CATEGORY TABS */}
-        <div className="mb-10 flex gap-2 overflow-x-auto border-b border-gray-200 pb-4">
-          {DISPLAY_CATEGORIES.map((category) => (
-            <button
-              key={category}
-              onClick={() => setActiveCategory(category)}
-              className={`shrink-0 px-5 py-3 text-xs font-semibold uppercase tracking-wider transition-all duration-200 ${
-                activeCategory === category
-                  ? "bg-[#043927] text-white shadow-sm"
-                  : "bg-[#f5f5f0] text-gray-600 hover:bg-[#e8eee9] hover:text-[#043927]"
-              }`}
-            >
-              {category}
-            </button>
-          ))}
+        {/* CATEGORY TABS + LIVE COUNT */}
+        <div className="mb-10 flex flex-wrap items-center justify-between gap-4 border-b border-gray-200 pb-4">
+          <div className="flex gap-2 overflow-x-auto pb-1">
+            {DISPLAY_CATEGORIES.map((category) => (
+              <button
+                key={category}
+                type="button"
+                onClick={() => {
+                  setLoading(true);
+                  setActiveCategory(category);
+                }}
+                className={`shrink-0 rounded-full px-5 py-2.5 text-xs font-semibold uppercase tracking-wider transition-all duration-200 ${
+                  activeCategory === category
+                    ? "bg-[#043927] text-white shadow-sm"
+                    : "bg-[#f7f5ef] text-gray-600 hover:bg-[#e8eee9] hover:text-[#043927]"
+                }`}
+              >
+                {category}
+              </button>
+            ))}
+          </div>
+
+          <div className="inline-flex items-center gap-2 rounded-full border border-[#C9A45C]/30 bg-[#f7f5ef] px-4 py-2 text-xs font-semibold text-[#043927]">
+            <Sparkles size={14} className="text-[#C9A45C]" />
+            <span>
+              {filteredItems.length}{" "}
+              {filteredItems.length === 1 ? "Moment" : "Moments"}
+            </span>
+          </div>
         </div>
 
         {/* LOADING INDICATOR */}
         {loading && (
-          <div className="flex items-center justify-center py-20">
+          <div className="flex items-center justify-center py-24">
             <Loader2 className="h-8 w-8 animate-spin text-[#043927]" />
-            <span className="ml-3 text-sm text-gray-500">
-              Loading gallery...
+            <span className="ml-3 text-sm font-medium text-gray-500">
+              Curating visual showcase...
             </span>
           </div>
         )}
 
-        {/* MEDIA GRID */}
-        {!loading && (
-          <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
+        {/* CREATIVE BENTO MOSAIC / UNIFORM GRID */}
+        {!loading && filteredItems.length > 0 && (
+          <div
+            className={`grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3 ${
+              viewMode === "mosaic" ? "lg:auto-rows-[270px]" : ""
+            }`}
+          >
             {filteredItems.map((item, index) => {
               const mediaUrl = getGalleryMediaUrl(item.file_url);
               const displayCat =
                 BACKEND_TO_DISPLAY_CATEGORY[item.category] || item.category;
 
-              const isFeatured = index === 0 && activeCategory === "All";
+              // Asymmetric Bento spans in Mosaic mode
+              const isSpotlight = viewMode === "mosaic" && index === 0;
+              const isTall =
+                viewMode === "mosaic" && index > 0 && index % 5 === 2;
+              const isWide =
+                viewMode === "mosaic" &&
+                index > 0 &&
+                index % 6 === 4 &&
+                !isTall;
+
+              const spanClasses = isSpotlight
+                ? "sm:col-span-2 lg:col-span-2 lg:row-span-2"
+                : isTall
+                ? "lg:row-span-2"
+                : isWide
+                ? "sm:col-span-2 lg:col-span-2"
+                : "";
+
+              const aspectClasses =
+                viewMode === "mosaic"
+                  ? "h-[280px] sm:h-[300px] lg:h-full"
+                  : "aspect-[4/3]";
 
               return (
                 <article
                   key={item.id}
                   onClick={() => setSelectedItem(item)}
-                  className={`group relative block cursor-pointer overflow-hidden bg-[#043927] text-left transition-all duration-300 hover:shadow-xl ${
-                    isFeatured ? "lg:col-span-2" : ""
-                  }`}
+                  className={`group relative cursor-pointer overflow-hidden rounded-3xl border border-[#043927]/10 bg-[#043927] text-left shadow-sm transition-all duration-500 hover:-translate-y-1 hover:border-[#C9A45C] hover:shadow-[0_20px_45px_rgba(4,57,39,0.22)] ${spanClasses}`}
                 >
-                  <div
-                    className={`relative overflow-hidden ${
-                      isFeatured ? "aspect-[16/9]" : "aspect-[4/3]"
-                    }`}
-                  >
+                  <div className={`relative w-full overflow-hidden ${aspectClasses}`}>
                     {item.media_type === "video" ? (
                       <div className="relative h-full w-full bg-black">
                         {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -228,8 +329,8 @@ export default function GalleryGrid() {
                           className="h-full w-full object-cover transition duration-700 group-hover:scale-105"
                           loading={index > 2 ? "lazy" : "eager"}
                         />
-                        <div className="absolute inset-0 flex items-center justify-center bg-black/30">
-                          <span className="flex h-16 w-16 items-center justify-center rounded-full border border-white/70 bg-white/20 text-white backdrop-blur-sm transition duration-300 group-hover:scale-110 group-hover:bg-[#C9A45C] group-hover:text-[#043927]">
+                        <div className="absolute inset-0 flex items-center justify-center bg-black/25">
+                          <span className="flex h-16 w-16 items-center justify-center rounded-full border border-white/75 bg-white/20 text-white shadow-lg backdrop-blur-md transition duration-300 group-hover:scale-110 group-hover:border-[#C9A45C] group-hover:bg-[#C9A45C] group-hover:text-[#043927]">
                             <Play size={24} fill="currentColor" />
                           </span>
                         </div>
@@ -244,40 +345,55 @@ export default function GalleryGrid() {
                       />
                     )}
 
-                    {/* Gradient Overlay */}
-                    <div className="absolute inset-0 bg-gradient-to-t from-[#021d15]/95 via-[#021d15]/40 to-transparent opacity-85 transition duration-300 group-hover:opacity-95" />
+                    {/* Luxury Gradient Scrim */}
+                    <div className="absolute inset-0 bg-gradient-to-t from-[#021d15] via-[#021d15]/30 to-transparent opacity-85 transition duration-300 group-hover:opacity-95" />
 
-                    {/* Category Pill */}
-                    <div className="absolute left-5 top-5 z-10 flex items-center gap-2">
-                      <span className="bg-[#C9A45C] px-3 py-1.5 text-[10px] font-bold uppercase tracking-widest text-[#043927] shadow-sm">
-                        {displayCat}
-                      </span>
-                      {item.media_type === "video" && (
-                        <span className="flex items-center gap-1 bg-black/60 px-2.5 py-1.5 text-[10px] font-semibold uppercase tracking-wider text-white backdrop-blur-sm">
-                          <Film size={11} /> Video
+                    {/* Top Bar: Category Pill + Editorial Frame Number */}
+                    <div className="absolute inset-x-4 top-4 z-10 flex items-center justify-between gap-2 sm:inset-x-5 sm:top-5">
+                      <div className="flex items-center gap-2">
+                        <span className="rounded-full bg-[#C9A45C] px-3 py-1 text-[10px] font-bold uppercase tracking-widest text-[#043927] shadow-sm">
+                          {displayCat}
                         </span>
-                      )}
+                        {item.media_type === "video" && (
+                          <span className="inline-flex items-center gap-1 rounded-full bg-black/60 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wider text-white backdrop-blur-xs">
+                            <Film size={11} /> Video
+                          </span>
+                        )}
+                      </div>
+
+                      <span className="rounded-full border border-white/20 bg-black/35 px-2.5 py-0.5 font-mono text-[10px] text-white/80 backdrop-blur-xs">
+                        {String(index + 1).padStart(2, "0")}
+                      </span>
                     </div>
 
-                    {/* Content Details */}
-                    <div className="absolute bottom-0 left-0 w-full p-6 text-white">
+                    {/* Content Footer */}
+                    <div className="absolute bottom-0 left-0 w-full p-5 text-white sm:p-6">
                       <div className="flex items-end justify-between gap-4">
                         <div className="max-w-[85%]">
-                          <h3 className="text-lg font-semibold leading-snug md:text-xl">
+                          <h3
+                            className={`font-semibold leading-snug text-white transition-colors group-hover:text-[#e9cf96] ${
+                              isSpotlight
+                                ? "text-xl md:text-3xl"
+                                : "text-lg md:text-xl"
+                            }`}
+                          >
                             {item.title}
                           </h3>
                           {item.description && (
-                            <p className="mt-1 line-clamp-2 text-xs text-white/75">
+                            <p className="mt-1.5 line-clamp-2 text-xs leading-relaxed text-white/80">
                               {item.description}
                             </p>
                           )}
                         </div>
 
-                        <span className="flex h-10 w-10 shrink-0 items-center justify-center border border-white/50 text-white transition duration-300 group-hover:border-[#C9A45C] group-hover:bg-[#C9A45C] group-hover:text-[#043927]">
-                          <ArrowUpRight size={18} />
+                        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-white/40 text-white transition duration-300 group-hover:border-[#C9A45C] group-hover:bg-[#C9A45C] group-hover:text-[#043927]">
+                          <ArrowUpRight size={17} />
                         </span>
                       </div>
                     </div>
+
+                    {/* Animated Gold Sweep Line */}
+                    <span className="pointer-events-none absolute inset-x-0 bottom-0 h-1 origin-left scale-x-0 bg-[#C9A45C] transition-transform duration-500 group-hover:scale-x-100" />
                   </div>
                 </article>
               );
@@ -287,36 +403,40 @@ export default function GalleryGrid() {
 
         {/* EMPTY STATE */}
         {!loading && filteredItems.length === 0 && (
-          <div className="border border-dashed border-gray-300 bg-[#fafaf7] py-20 text-center">
-            <Images size={40} className="mx-auto mb-3 text-gray-300" />
-            <p className="text-base font-medium text-gray-700">
-              No gallery media found
+          <div className="rounded-3xl border border-dashed border-gray-300 bg-[#f7f5ef] py-20 text-center">
+            <Images size={40} className="mx-auto mb-3 text-[#C9A45C]" />
+            <p className="text-base font-semibold text-[#043927]">
+              No matching gallery moments found
             </p>
             <p className="mt-1 text-xs text-gray-500">
-              Try selecting another category or clearing your search query.
+              Try resetting your category, media filter, or search keywords.
             </p>
             <button
+              type="button"
               onClick={() => {
                 setActiveCategory("All");
+                setMediaFilter("all");
                 setSearchQuery("");
               }}
-              className="mt-5 inline-flex items-center gap-2 border border-[#043927] px-4 py-2 text-xs font-semibold text-[#043927] hover:bg-[#043927] hover:text-white"
+              className="mt-5 inline-flex items-center gap-2 rounded-full border border-[#043927] px-5 py-2.5 text-xs font-semibold text-[#043927] transition hover:bg-[#043927] hover:text-white"
             >
               <RefreshCw size={13} />
-              Reset Filters
+              Reset All Filters
             </button>
           </div>
         )}
       </div>
 
-      {/* FULLSCREEN PREVIEW MODAL */}
+      {/* CINEMATIC FULLSCREEN LIGHTBOX WITH FILMSTRIP */}
       {selectedItem && (
         <GalleryModal
           item={selectedItem}
+          items={filteredItems}
           currentIndex={selectedIndex}
           totalCount={filteredItems.length}
           onClose={() => setSelectedItem(null)}
           onNavigate={navigatePreview}
+          onSelect={(item) => setSelectedItem(item)}
         />
       )}
     </section>

@@ -112,6 +112,15 @@ export function getGalleryMediaUrl(url?: string | null): string {
     return cleanUrl;
   }
 
+  // Local frontend public asset
+  if (
+    cleanUrl.startsWith("/images/") ||
+    cleanUrl.startsWith("/videos/") ||
+    cleanUrl.startsWith("/samples/")
+  ) {
+    return cleanUrl;
+  }
+
   // Relative path like /uploads/gallery/projects/abc.jpg
   return `${API_URL}${cleanUrl.startsWith("/") ? cleanUrl : `/${cleanUrl}`}`;
 }

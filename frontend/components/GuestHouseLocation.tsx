@@ -1,84 +1,133 @@
-import { ExternalLink, Home, MapPin, Phone } from "lucide-react";
+import Image from "next/image";
+import {
+  Compass,
+  ExternalLink,
+  Home,
+  MapPin,
+  Navigation,
+  Phone,
+} from "lucide-react";
 
 const GUEST_HOUSE_EMBED_URL =
-  "https://www.google.com/maps/embed?pb=!1m14!1m8!1m3!1d4522.512021742931!2d72.48050929!3d22.89719752!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x395e91001b75225f%3A0x3527dce1a9429a84!2sRameshwar%20Paradise%20Club%20House!5e1!3m2!1sen!2sin!4v1798266420498!5m2!1sen!2sin";
+  "https://www.google.com/maps/embed?pb=!1m17!1m12!1m3!1d1130.6291837745355!2d72.47937902933717!3d22.89705613846508!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m2!1m1!2zMjLCsDUzJzQ5LjMiTiA3MsKwMjgnNDcuNiJF!5e1!3m2!1sen!2sin!4v1798273609092!5m2!1sen!2sin";
 
 export const GUEST_HOUSE_MAPS_URL =
-  "https://www.google.com/maps/search/?api=1&query=22.89719752,72.48050929";
+  "https://www.google.com/maps/search/?api=1&query=22.897056,72.479889";
 
 export default function GuestHouseLocation() {
   return (
     <section
       id="guest-house"
       aria-labelledby="guest-house-heading"
-      className="bg-[#f7f5ef] py-16 md:py-24"
+      className="relative overflow-hidden bg-[#f7f5ef] py-16 md:py-24"
     >
-      <div className="mx-auto max-w-7xl px-5 sm:px-8 lg:px-12">
-        <div className="overflow-hidden rounded-3xl border border-[#C9A45C]/30 bg-white shadow-[0_12px_40px_rgba(4,57,39,0.08)]">
+      {/* Subtle Ambient Gold & Forest Accents */}
+      <div className="pointer-events-none absolute -left-24 top-12 h-72 w-72 rounded-full bg-[#043927]/8 blur-3xl" />
+      <div className="pointer-events-none absolute -right-24 bottom-12 h-80 w-80 rounded-full bg-[#C9A45C]/15 blur-3xl" />
+
+      <div className="relative mx-auto max-w-7xl px-5 sm:px-8 lg:px-12">
+        {/* Section Title Bar */}
+        <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
+          <div>
+            <div className="mb-3 flex items-center gap-3">
+              <span className="h-px w-8 bg-[#C9A45C]" />
+              <span className="text-xs font-bold uppercase tracking-[0.22em] text-[#a17d37]">
+                Hospitality &amp; Site Visit Hub
+              </span>
+            </div>
+
+            <h2
+              id="guest-house-heading"
+              className="text-3xl font-bold leading-tight tracking-tight text-[#043927] sm:text-4xl lg:text-5xl"
+            >
+              Visit Our{" "}
+              <span className="text-[#b2965d]">Guest House</span>
+            </h2>
+          </div>
+
+          <p className="max-w-md text-sm leading-relaxed text-gray-600">
+            Spot the <span className="font-semibold text-[#043927]">Rameshwar Paradise</span>{" "}
+            entrance signage upon arrival—our dedicated base for visiting
+            investors, channel partners, and Dholera SIR site tours.
+          </p>
+        </div>
+
+        {/* Main Architectural Container */}
+        <div className="overflow-hidden rounded-3xl border border-[#C9A45C]/35 bg-white shadow-[0_20px_55px_rgba(4,57,39,0.12)]">
           <div className="grid lg:grid-cols-[0.95fr_1.35fr]">
-            {/* Left Info Panel */}
-            <div className="flex flex-col justify-between bg-[#043927] p-8 text-white sm:p-10 lg:p-12">
+            {/* Left Info & Actual Property Photo Panel */}
+            <div className="flex flex-col justify-between bg-[#043927] p-6 text-white sm:p-8 lg:p-10">
               <div>
-                <div className="mb-4 flex items-center gap-3">
-                  <span className="h-px w-8 bg-[#C9A45C]" />
-                  <span className="text-xs font-semibold uppercase tracking-[0.22em] text-[#C9A45C]">
-                    Our Guest House
-                  </span>
+                {/* Framed Real Entrance Landmark Photo */}
+                <div className="group relative overflow-hidden rounded-2xl border border-[#C9A45C]/45 bg-[#02251c] p-1.5 shadow-xl">
+                  <div className="relative aspect-[4/3] w-full overflow-hidden rounded-xl">
+                    <Image
+                      src="/images/rameshwar-paradise-guest-house.jpg"
+                      alt="Rameshwar Paradise Guest House entrance signage"
+                      fill
+                      unoptimized
+                      sizes="(max-width: 1024px) 100vw, 450px"
+                      className="object-cover object-center transition duration-700 group-hover:scale-105"
+                    />
+                    <div className="absolute inset-0 bg-gradient-to-t from-[#021d15]/90 via-transparent to-transparent" />
+
+                    {/* Top Landmark Tag */}
+                    <span className="absolute left-3 top-3 inline-flex items-center gap-1.5 rounded-full bg-[#C9A45C] px-3 py-1 text-[10px] font-bold uppercase tracking-wider text-[#043927] shadow">
+                      <Compass size={11} />
+                      Landmark Photo
+                    </span>
+
+                    {/* Bottom Caption */}
+                    <div className="absolute bottom-3 left-3.5 right-3.5">
+                      <p className="text-xs font-bold tracking-wide text-[#e8cf96]">
+                        Rameshwar Paradise
+                      </p>
+                      <p className="text-[11px] text-white/80">
+                        Main Entrance &amp; Guest Welcome Gate
+                      </p>
+                    </div>
+                  </div>
                 </div>
 
-                <h2
-                  id="guest-house-heading"
-                  className="text-3xl font-bold leading-tight tracking-tight text-white sm:text-4xl"
-                >
-                  Visit Our{" "}
-                  <span className="text-[#C9A45C]">Guest House</span>
-                </h2>
-
-                <div className="mt-4 h-1 w-14 rounded-full bg-[#C9A45C]" />
-
-                <p className="mt-5 text-sm leading-7 text-white/75 sm:text-base">
-                  Welcome to our dedicated hospitality guest house for investors,
-                  channel partners, and site-visit clients visiting Gujarat and
-                  Dholera SIR.
-                </p>
-
-                <div className="mt-7 space-y-4">
+                {/* Location Specs */}
+                <div className="mt-6 space-y-3">
                   <div className="flex items-start gap-3.5 rounded-2xl border border-white/10 bg-white/5 p-4">
                     <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#C9A45C] text-[#043927]">
-                      <Home size={19} />
+                      <Home size={18} />
                     </div>
                     <div>
-                      <p className="text-xs uppercase tracking-wider text-white/50">
-                        Location Name
+                      <p className="text-[11px] uppercase tracking-wider text-white/50">
+                        Guest House
                       </p>
                       <p className="mt-0.5 text-sm font-semibold text-white">
-                        Rameshwar Paradise Club House
+                        Address: 67, Rameshwar Paradise villa, Opp. Satya Sai Hospital, Tajpur Road,  Kasindra, Ahmedabad, 382210
                       </p>
                     </div>
                   </div>
 
                   <div className="flex items-start gap-3.5 rounded-2xl border border-white/10 bg-white/5 p-4">
                     <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white/10 text-[#C9A45C]">
-                      <MapPin size={19} />
+                      <MapPin size={18} />
                     </div>
                     <div>
-                      <p className="text-xs uppercase tracking-wider text-white/50">
-                        Coordinates
+                      <p className="text-[11px] uppercase tracking-wider text-white/50">
+                        Exact Pin Coordinates
                       </p>
                       <p className="mt-0.5 text-sm font-medium text-white/85">
-                        Gujarat, India (22.8972° N, 72.4805° E)
+                        22°53&apos;49.3&quot;N 72°28&apos;47.6&quot;E (Gujarat, India)
                       </p>
                     </div>
                   </div>
                 </div>
               </div>
 
-              <div className="mt-8 flex flex-wrap items-center gap-3">
+              {/* Action Buttons */}
+              <div className="mt-7 flex flex-wrap items-center gap-3">
                 <a
                   href={GUEST_HOUSE_MAPS_URL}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center gap-2 rounded-xl bg-[#C9A45C] px-5 py-3 text-sm font-semibold text-[#111111] transition hover:bg-white"
+                  className="inline-flex flex-1 items-center justify-center gap-2 rounded-xl bg-[#C9A45C] px-5 py-3 text-sm font-semibold text-[#111111] transition hover:bg-white sm:flex-none"
                 >
                   Open in Google Maps
                   <ExternalLink size={15} />
@@ -86,7 +135,7 @@ export default function GuestHouseLocation() {
 
                 <a
                   href="tel:+919773892312"
-                  className="inline-flex items-center gap-2 rounded-xl border border-white/25 px-5 py-3 text-sm font-semibold text-white transition hover:border-[#C9A45C] hover:text-[#C9A45C]"
+                  className="inline-flex flex-1 items-center justify-center gap-2 rounded-xl border border-white/25 px-5 py-3 text-sm font-semibold text-white transition hover:border-[#C9A45C] hover:text-[#C9A45C] sm:flex-none"
                 >
                   <Phone size={15} />
                   Call for Visit
@@ -94,16 +143,28 @@ export default function GuestHouseLocation() {
               </div>
             </div>
 
-            {/* Right Embedded Google Map */}
-            <div className="relative min-h-[360px] bg-gray-100 lg:min-h-[460px]">
-              <iframe
-                src={GUEST_HOUSE_EMBED_URL}
-                className="h-full min-h-[360px] w-full border-0 lg:min-h-[460px]"
-                allowFullScreen
-                loading="lazy"
-                referrerPolicy="strict-origin-when-cross-origin"
-                title="HR Realty Guest House — Rameshwar Paradise Club House"
-              />
+            {/* Right Interactive Map Frame */}
+            <div className="flex flex-col bg-gray-100">
+              <div className="flex items-center justify-between border-b border-gray-200 bg-white px-5 py-3.5">
+                <div className="flex items-center gap-2 text-xs font-semibold text-[#043927]">
+                  <Navigation size={14} className="text-[#C9A45C]" />
+                  <span>Interactive Satellite &amp; Street Directions</span>
+                </div>
+                <span className="rounded-full bg-[#043927]/5 px-3 py-1 text-[10px] font-bold uppercase tracking-wider text-[#043927]">
+                  Verified Pin
+                </span>
+              </div>
+
+              <div className="relative flex-1 min-h-[380px] lg:min-h-[540px]">
+                <iframe
+                  src={GUEST_HOUSE_EMBED_URL}
+                  className="h-full min-h-[380px] w-full border-0 lg:min-h-[540px]"
+                  allowFullScreen
+                  loading="lazy"
+                  referrerPolicy="strict-origin-when-cross-origin"
+                  title="HR Realty Guest House — Rameshwar Paradise Club House"
+                />
+              </div>
             </div>
           </div>
         </div>
