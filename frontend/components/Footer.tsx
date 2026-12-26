@@ -303,7 +303,7 @@ export default function Footer() {
                 <span className="mb-1 block text-xs uppercase tracking-wider text-white/40">
                   Guest House
                 </span>
-                Rameshwar Paradise Club , Gujarat
+                Rameshwar Paradise, Gujarat
               </a>
 
             </div>
