@@ -609,13 +609,15 @@ export default async function ProjectDetailPage({
           LAYOUT PLAN
       ====================================================== */}
 
-      <ProjectLayoutPlan
-        projectId={project.id}
-        projectTitle={project.title}
-        projectSlug={project.slug}
-        initialLayoutPlan={project.layout_plan ?? null}
-        mode="viewer"
-      />
+      {project.layout_plan?.plan_image_url && (
+        <ProjectLayoutPlan
+          projectId={project.id}
+          projectTitle={project.title}
+          projectSlug={project.slug}
+          initialLayoutPlan={project.layout_plan}
+          mode="viewer"
+        />
+      )}
 
 
       {/* ======================================================

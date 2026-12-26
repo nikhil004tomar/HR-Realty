@@ -15,7 +15,6 @@ import {
   Copy,
   Crosshair,
   Download,
-  FileText,
   FileUp,
   Layers,
   Lock,
@@ -36,8 +35,6 @@ import { getImageUrl, type Project } from "@/lib/projects";
 import {
   DEFAULT_PLAN_HEIGHT,
   DEFAULT_PLAN_WIDTH,
-  DEFAULT_STARTER_PLOTS,
-  getDefaultMasterplanSvgDataUrl,
   lookupPlotArea,
 } from "./plotAreaLookup";
 import {
@@ -205,15 +202,10 @@ export default function ProjectLayoutPlan({
 }: ProjectLayoutPlanProps) {
   const isAdminMode = mode === "admin";
 
-  const defaultPlanUrl = useMemo(
-    () => getDefaultMasterplanSvgDataUrl(projectTitle),
-    [projectTitle]
-  );
-
   const [planImageUrl, setPlanImageUrl] = useState<string>(() =>
     initialLayoutPlan?.plan_image_url
       ? getImageUrl(initialLayoutPlan.plan_image_url)
-      : defaultPlanUrl
+      : ""
   );
   const [planSize, setPlanSize] = useState(() => ({
     width: initialLayoutPlan?.plan_width || DEFAULT_PLAN_WIDTH,
@@ -222,12 +214,12 @@ export default function ProjectLayoutPlan({
   const [plots, setPlots] = useState<MappedPlot[]>(() =>
     Array.isArray(initialLayoutPlan?.plots) && initialLayoutPlan.plots.length > 0
       ? initialLayoutPlan.plots
-      : DEFAULT_STARTER_PLOTS
+      : []
   );
   const [selectedPlotId, setSelectedPlotId] = useState<string | null>(() =>
     Array.isArray(initialLayoutPlan?.plots) && initialLayoutPlan.plots.length > 0
-      ? initialLayoutPlan.plots[0].id
-      : (DEFAULT_STARTER_PLOTS[0]?.id ?? null)
+      ? (initialLayoutPlan.plots[0]?.id ?? null)
+      : null
   );
 
   // Saved state
@@ -791,6 +783,11 @@ export default function ProjectLayoutPlan({
   }
 
   function handleDownloadHtml() {
+    if (!planImageUrl) {
+      setPdfError("Please upload a PDF or image layout plan first.");
+      return;
+    }
+
     const html = buildStandaloneLayoutHtml({
       projectTitle,
       planImageUrl,
@@ -834,6 +831,10 @@ export default function ProjectLayoutPlan({
 
   async function handleSaveLayoutPlan() {
     if (!isAdminMode) return;
+    if (!planImageUrl) {
+      setPdfError("Please upload a PDF or image layout plan first.");
+      return;
+    }
     setSavingPlan(true);
     setSaveMessage("");
     setPdfError("");
@@ -940,6 +941,10 @@ export default function ProjectLayoutPlan({
     setSelectedPlotId(null);
   }
 
+  if (!isAdminMode && !planImageUrl) {
+    return null;
+  }
+
   return (
     <section
       id="layout-plan"
@@ -1006,36 +1011,6 @@ export default function ProjectLayoutPlan({
                 >
                   <FileUp className="h-4 w-4 text-emerald-400" />
                   Upload PDF Plan
-                </button>
-
-                <button
-                  type="button"
-                  onClick={async () => {
-                    try {
-                      setPdfRendering(true);
-                      setPdfError("");
-                      const res = await fetch("/samples/sample-layout-plan.pdf");
-                      if (!res.ok) {
-                        throw new Error("Could not load sample PDF plan.");
-                      }
-                      const blob = await res.blob();
-                      const file = new File([blob], "sample-layout-plan.pdf", {
-                        type: "application/pdf",
-                      });
-                      await handlePlanFile(file);
-                    } catch (err) {
-                      setPdfError(
-                        err instanceof Error
-                          ? err.message
-                          : "Unable to load sample PDF."
-                      );
-                      setPdfRendering(false);
-                    }
-                  }}
-                  className="inline-flex items-center gap-2 rounded-lg border border-amber-500/40 bg-amber-500/10 px-3.5 py-2 text-xs font-semibold text-amber-300 transition hover:bg-amber-500/20"
-                >
-                  <FileText className="h-4 w-4" />
-                  Load Sample PDF
                 </button>
 
                 {detectedPdfPlots.length > 0 && (
@@ -1335,24 +1310,25 @@ export default function ProjectLayoutPlan({
               </div>
 
               {/* Transform Layer: Masterplan Image + Exact-Dimension SVG Layer */}
-              <div
-                style={{
-                  transform: `translate(${transform.tx}px, ${transform.ty}px) scale(${transform.scale})`,
-                  transformOrigin: "0 0",
-                  width: planSize.width,
-                  height: planSize.height,
-                }}
-                className="relative"
-              >
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
-                  src={planImageUrl}
-                  alt={`${projectTitle} Approved Layout Plan`}
-                  width={planSize.width}
-                  height={planSize.height}
-                  draggable={false}
-                  className="block max-w-none select-none"
-                />
+              {planImageUrl ? (
+                <div
+                  style={{
+                    transform: `translate(${transform.tx}px, ${transform.ty}px) scale(${transform.scale})`,
+                    transformOrigin: "0 0",
+                    width: planSize.width,
+                    height: planSize.height,
+                  }}
+                  className="relative"
+                >
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={planImageUrl}
+                    alt={`${projectTitle} Approved Layout Plan`}
+                    width={planSize.width}
+                    height={planSize.height}
+                    draggable={false}
+                    className="block max-w-none select-none"
+                  />
 
                 <svg
                   viewBox={`0 0 ${planSize.width} ${planSize.height}`}
@@ -1497,7 +1473,24 @@ export default function ProjectLayoutPlan({
                     </g>
                   )}
                 </svg>
-              </div>
+                </div>
+              ) : (
+                <div className="flex h-full w-full items-center justify-center p-6 text-center">
+                  <div className="max-w-md rounded-2xl border border-dashed border-slate-700 bg-[#0d1320]/80 p-8">
+                    <FileUp className="mx-auto h-10 w-10 text-emerald-400" />
+                    <h4 className="mt-4 text-base font-semibold text-white">
+                      No Layout Plan Uploaded Yet
+                    </h4>
+                    <p className="mt-2 text-xs leading-relaxed text-slate-400">
+                      Drag and drop a PDF or image layout plan here, or click{" "}
+                      <span className="font-semibold text-slate-200">
+                        Upload PDF Plan
+                      </span>{" "}
+                      above to map plots and publish the interactive explorer.
+                    </p>
+                  </div>
+                </div>
+              )}
             </div>
 
             {/* Right-Hand Inspector Sidebar */}
