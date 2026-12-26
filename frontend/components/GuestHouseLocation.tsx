@@ -1,3 +1,6 @@
+"use client";
+
+import { useEffect, useState } from "react";
 import Image from "next/image";
 import {
   Compass,
@@ -6,6 +9,8 @@ import {
   MapPin,
   Navigation,
   Phone,
+  X,
+  ZoomIn,
 } from "lucide-react";
 
 const GUEST_HOUSE_EMBED_URL =
@@ -14,7 +19,47 @@ const GUEST_HOUSE_EMBED_URL =
 export const GUEST_HOUSE_MAPS_URL =
   "https://www.google.com/maps/search/?api=1&query=22.897056,72.479889";
 
+interface GuestHousePhoto {
+  src: string;
+  alt: string;
+  badge: string;
+  title: string;
+  subtitle: string;
+}
+
+const GUEST_HOUSE_PHOTOS: GuestHousePhoto[] = [
+  {
+    src: "/images/rameshwar-paradise-villa-67.jpg",
+    alt: "Guest House Bungalow 67 at Rameshwar Paradise",
+    badge: "Villa No. 67",
+    title: "Guest House Exterior",
+    subtitle: "67, Rameshwar Paradise",
+  },
+  {
+    src: "/images/rameshwar-paradise-guest-house.jpg",
+    alt: "Rameshwar Paradise Guest House entrance signage",
+    badge: "Main Gate",
+    title: "Entrance Landmark",
+    subtitle: "Rameshwar Paradise Signage",
+  },
+];
+
 export default function GuestHouseLocation() {
+  const [previewPhoto, setPreviewPhoto] = useState<GuestHousePhoto | null>(null);
+
+  useEffect(() => {
+    if (!previewPhoto) return;
+
+    function handleKeyDown(event: KeyboardEvent) {
+      if (event.key === "Escape") {
+        setPreviewPhoto(null);
+      }
+    }
+
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [previewPhoto]);
+
   return (
     <section
       id="guest-house"
@@ -46,47 +91,64 @@ export default function GuestHouseLocation() {
           </div>
 
           <p className="max-w-md text-sm leading-relaxed text-gray-600">
-            Spot the <span className="font-semibold text-[#043927]">Rameshwar Paradise</span>{" "}
-            entrance signage upon arrival—our dedicated base for visiting
-            investors, channel partners, and Dholera SIR site tours.
+            Arrive at{" "}
+            <span className="font-semibold text-[#043927]">
+              67, Rameshwar Paradise
+            </span>{" "}
+            — our dedicated hospitality villa for visiting investors, channel
+            partners, and Dholera SIR site tours.
           </p>
         </div>
 
         {/* Main Architectural Container */}
         <div className="overflow-hidden rounded-3xl border border-[#C9A45C]/35 bg-white shadow-[0_20px_55px_rgba(4,57,39,0.12)]">
-          <div className="grid lg:grid-cols-[0.95fr_1.35fr]">
-            {/* Left Info & Actual Property Photo Panel */}
-            <div className="flex flex-col justify-between bg-[#043927] p-6 text-white sm:p-8 lg:p-10">
+          <div className="grid lg:grid-cols-[1.02fr_1.28fr]">
+            {/* Left Dual Photo Showcase & Specs Panel */}
+            <div className="flex flex-col justify-between bg-[#043927] p-6 text-white sm:p-8 lg:p-9">
               <div>
-                {/* Framed Real Entrance Landmark Photo */}
-                <div className="group relative overflow-hidden rounded-2xl border border-[#C9A45C]/45 bg-[#02251c] p-1.5 shadow-xl">
-                  <div className="relative aspect-[4/3] w-full overflow-hidden rounded-xl">
-                    <Image
-                      src="/images/rameshwar-paradise-guest-house.jpg"
-                      alt="Rameshwar Paradise Guest House entrance signage"
-                      fill
-                      unoptimized
-                      sizes="(max-width: 1024px) 100vw, 450px"
-                      className="object-cover object-center transition duration-700 group-hover:scale-105"
-                    />
-                    <div className="absolute inset-0 bg-gradient-to-t from-[#021d15]/90 via-transparent to-transparent" />
+                {/* Creative Staggered Two-Photo Gallery */}
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                  {GUEST_HOUSE_PHOTOS.map((photo, idx) => (
+                    <button
+                      key={photo.src}
+                      type="button"
+                      onClick={() => setPreviewPhoto(photo)}
+                      aria-label={`Inspect ${photo.title}`}
+                      className={`group relative overflow-hidden rounded-2xl border border-[#C9A45C]/45 bg-[#02251c] p-1 text-left shadow-xl transition hover:border-[#C9A45C] ${
+                        idx === 0 ? "sm:-translate-y-1" : "sm:translate-y-1"
+                      }`}
+                    >
+                      <div className="relative aspect-[4/3] w-full overflow-hidden rounded-xl">
+                        <Image
+                          src={photo.src}
+                          alt={photo.alt}
+                          fill
+                          unoptimized
+                          sizes="(max-width: 1024px) 50vw, 240px"
+                          className="object-cover object-center transition duration-700 group-hover:scale-105"
+                        />
+                        <div className="absolute inset-0 bg-gradient-to-t from-[#021d15]/95 via-[#021d15]/20 to-transparent" />
 
-                    {/* Top Landmark Tag */}
-                    <span className="absolute left-3 top-3 inline-flex items-center gap-1.5 rounded-full bg-[#C9A45C] px-3 py-1 text-[10px] font-bold uppercase tracking-wider text-[#043927] shadow">
-                      <Compass size={11} />
-                      Landmark Photo
-                    </span>
+                        <span className="absolute left-2.5 top-2.5 inline-flex items-center gap-1 rounded-full bg-[#C9A45C] px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[#043927] shadow">
+                          <Compass size={10} />
+                          {photo.badge}
+                        </span>
 
-                    {/* Bottom Caption */}
-                    <div className="absolute bottom-3 left-3.5 right-3.5">
-                      <p className="text-xs font-bold tracking-wide text-[#e8cf96]">
-                        Rameshwar Paradise
-                      </p>
-                      <p className="text-[11px] text-white/80">
-                        Main Entrance &amp; Guest Welcome Gate
-                      </p>
-                    </div>
-                  </div>
+                        <span className="absolute right-2.5 top-2.5 flex h-7 w-7 items-center justify-center rounded-full bg-black/50 text-white opacity-85 backdrop-blur-xs transition group-hover:bg-[#C9A45C] group-hover:text-[#043927]">
+                          <ZoomIn size={13} />
+                        </span>
+
+                        <div className="absolute bottom-2.5 left-3 right-3">
+                          <p className="text-xs font-bold tracking-wide text-[#e8cf96]">
+                            {photo.title}
+                          </p>
+                          <p className="text-[10px] text-white/80">
+                            {photo.subtitle}
+                          </p>
+                        </div>
+                      </div>
+                    </button>
+                  ))}
                 </div>
 
                 {/* Location Specs */}
@@ -97,10 +159,10 @@ export default function GuestHouseLocation() {
                     </div>
                     <div>
                       <p className="text-[11px] uppercase tracking-wider text-white/50">
-                        Guest House
+                        Guest House Address
                       </p>
                       <p className="mt-0.5 text-sm font-semibold text-white">
-                        Address: 67, Rameshwar Paradise villa, Opp. Satya Sai Hospital, Tajpur Road,  Kasindra, Ahmedabad, 382210
+                        67, Rameshwar Paradise
                       </p>
                     </div>
                   </div>
@@ -162,13 +224,59 @@ export default function GuestHouseLocation() {
                   allowFullScreen
                   loading="lazy"
                   referrerPolicy="strict-origin-when-cross-origin"
-                  title="HR Realty Guest House — Rameshwar Paradise Club House"
+                  title="HR Realty Guest House — 67, Rameshwar Paradise"
                 />
               </div>
             </div>
           </div>
         </div>
       </div>
+
+      {/* Photo Preview Lightbox */}
+      {previewPhoto && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label={previewPhoto.title}
+          onClick={() => setPreviewPhoto(null)}
+          className="fixed inset-0 z-[1250] flex items-center justify-center bg-black/90 p-4 backdrop-blur-sm sm:p-8"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="relative w-full max-w-3xl overflow-hidden rounded-3xl border border-[#C9A45C]/45 bg-[#043927] p-3 shadow-2xl"
+          >
+            <button
+              type="button"
+              onClick={() => setPreviewPhoto(null)}
+              aria-label="Close photo preview"
+              className="absolute right-5 top-5 z-20 flex h-10 w-10 items-center justify-center rounded-full bg-black/60 text-white transition hover:bg-[#C9A45C] hover:text-[#043927]"
+            >
+              <X size={18} />
+            </button>
+
+            <div className="relative aspect-[4/3] w-full overflow-hidden rounded-2xl bg-black">
+              <Image
+                src={previewPhoto.src}
+                alt={previewPhoto.alt}
+                fill
+                unoptimized
+                sizes="(max-width: 1024px) 100vw, 800px"
+                className="object-contain"
+              />
+            </div>
+
+            <div className="flex items-center justify-between px-2 pb-1 pt-3 text-white">
+              <div>
+                <p className="text-xs font-bold uppercase tracking-wider text-[#C9A45C]">
+                  {previewPhoto.badge}
+                </p>
+                <p className="text-sm font-semibold">{previewPhoto.title}</p>
+              </div>
+              <p className="text-xs text-white/70">{previewPhoto.subtitle}</p>
+            </div>
+          </div>
+        </div>
+      )}
     </section>
   );
 }
