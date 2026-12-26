@@ -64,7 +64,7 @@ export default function ContactCTA() {
 
               {/* CALL */}
               <a
-                href="tel:+917096961250"
+                href="tel:+919773892312"
                 className="
                   inline-flex
                   items-center
@@ -158,10 +158,10 @@ export default function ContactCTA() {
               </p>
 
               <a
-                href="tel:+917096961250"
+                href="tel:+919773892312"
                 className="mt-1 block text-sm font-medium text-white transition-colors duration-200 hover:text-[#C9A45C]"
               >
-                +91 70969 61250
+                +91 97738 92312
               </a>
             </div>
 

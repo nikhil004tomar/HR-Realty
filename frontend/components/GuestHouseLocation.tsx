@@ -85,7 +85,7 @@ export default function GuestHouseLocation() {
                 </a>
 
                 <a
-                  href="tel:+917096961250"
+                  href="tel:+919773892312"
                   className="inline-flex items-center gap-2 rounded-xl border border-white/25 px-5 py-3 text-sm font-semibold text-white transition hover:border-[#C9A45C] hover:text-[#C9A45C]"
                 >
                   <Phone size={15} />
