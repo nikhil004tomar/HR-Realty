@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import DholeraSIR from "@/components/dholera/DholeraSIR";
+import DholeraGrowthSection from "@/components/DholeraGrowthSection";
 
 const SITE_URL = "https://www.thehrrealty.com";
 
@@ -102,6 +103,7 @@ export default function DholeraSIRPage() {
       />
       <main className="min-h-screen bg-[#043927]">
         <DholeraSIR />
+        <DholeraGrowthSection />
       </main>
     </>
   );

@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 
 import Hero from "@/components/Hero";
 import DholeraSIRMap from "@/components/DholeraSIRMap";
+import DholeraGrowthSection from "@/components/DholeraGrowthSection";
 import ProjectSection from "@/components/ProjectSection";
 import HomeGallery from "@/components/HomeGallery";
 import OurProjects from "@/components/OurProjects";
@@ -92,6 +93,12 @@ export default function Page() {
         */}
 
       </section>
+
+      {/* =====================================================
+          DHOLERA GROWTH & MILESTONES
+      ===================================================== */}
+
+      <DholeraGrowthSection />
 
       {/* =====================================================
           REAL ESTATE PROJECTS

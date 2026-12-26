@@ -9,6 +9,7 @@ import {
   FaInstagram,
   FaYoutube,
   FaTwitter,
+  FaWhatsapp,
 } from "react-icons/fa";
 
 export default function Footer() {
@@ -155,6 +156,30 @@ export default function Footer() {
                   "
                 >
                   <FaTwitter size={17} />                </a>
+
+                {/* WhatsApp */}
+                <a
+                  href="https://wa.me/919773892312?text=Hello%20HR%20Realty%20International%2C%20I%20would%20like%20to%20inquire%20about%20Dholera%20SIR%20properties."
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label="WhatsApp"
+                  className="
+                    flex h-10 w-10 items-center justify-center
+                    rounded-full
+                    border border-[#25D366]/50
+                    bg-[#25D366]/15
+                    text-[#25D366]
+                    shadow-[0_0_14px_rgba(37,211,102,0.35)]
+                    transition-all duration-300
+                    hover:-translate-y-1
+                    hover:border-[#25D366]
+                    hover:bg-[#25D366]
+                    hover:text-white
+                    hover:shadow-[0_0_22px_rgba(37,211,102,0.75)]
+                  "
+                >
+                  <FaWhatsapp size={18} />
+                </a>
 
               </div>
             </div>

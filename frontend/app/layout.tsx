@@ -7,6 +7,7 @@ import ChristmasTheme from "@/components/ChristmasTheme";
 import Footer from "@/components/Footer";
 import PillNav from "@/components/PillNav";
 import SeedSproutLoader from "@/components/SeedSproutLoader";
+import WhatsAppFloatingButton from "@/components/WhatsAppFloatingButton";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -267,6 +268,7 @@ export default function RootLayout({
         {children}
 
         <Footer />
+        <WhatsAppFloatingButton />
          <GoogleAnalytics gaId="G-HWVYMNSTVD" />
       </body>
     </html>
