@@ -12,6 +12,8 @@ import {
 import {
   getPublicGallery,
   getGalleryMediaUrl,
+  getGalleryCardThumbnail,
+  parseGalleryVideoSource,
   FALLBACK_GALLERY_ITEMS,
   BACKEND_TO_DISPLAY_CATEGORY,
   CATEGORY_MAP,
@@ -51,7 +53,11 @@ export default function HomeGallery() {
   const filteredItems = useMemo(() => {
     const backendCat = CATEGORY_MAP[activeCategory];
     if (backendCat === "all") return items;
-    const matched = items.filter((item) => item.category === backendCat);
+    const matched = items.filter(
+      (item) =>
+        item.category === backendCat ||
+        (backendCat === "videos" && item.media_type === "video")
+    );
     return matched.length > 0 ? matched : items;
   }, [items, activeCategory]);
 
@@ -155,6 +161,10 @@ export default function HomeGallery() {
         <div className="gallery-marquee-track py-2">
           {marqueeItems.map((item, index) => {
             const mediaUrl = getGalleryMediaUrl(item.file_url);
+            const cardThumb = getGalleryCardThumbnail(item);
+            const parsedVideo = parseGalleryVideoSource(
+              item.video_url || item.file_url
+            );
             const displayCat =
               BACKEND_TO_DISPLAY_CATEGORY[item.category] || item.category;
 
@@ -166,19 +176,23 @@ export default function HomeGallery() {
               >
                 <div className="relative aspect-[16/10] w-full overflow-hidden bg-black/60">
                   {item.media_type === "video" ? (
-                    <div className="relative h-full w-full">
-                      {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img
-                        src={
-                          item.thumbnail_url
-                            ? getGalleryMediaUrl(item.thumbnail_url)
-                            : "https://images.unsplash.com/photo-1511818966892-d7d671e672a2?w=800"
-                        }
-                        alt={item.title}
-                        className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-105"
-                        loading="lazy"
-                      />
-                      <div className="absolute inset-0 flex items-center justify-center bg-black/35">
+                    <div className="relative h-full w-full bg-black">
+                      {cardThumb ? (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img
+                          src={cardThumb}
+                          alt={item.title}
+                          className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-105"
+                          loading="lazy"
+                        />
+                      ) : parsedVideo.kind === "instagram" ? (
+                        <div className="flex h-full w-full flex-col items-center justify-center bg-gradient-to-br from-[#833ab4] via-[#fd1d1d] to-[#fcb045] text-white">
+                          <span className="text-[11px] font-bold uppercase tracking-[0.22em]">
+                            {parsedVideo.label}
+                          </span>
+                        </div>
+                      ) : null}
+                      <div className="absolute inset-0 flex items-center justify-center bg-black/30">
                         <span className="flex h-12 w-12 items-center justify-center rounded-full border border-white/80 bg-white/25 text-white backdrop-blur-sm transition-transform duration-300 group-hover:scale-110 group-hover:border-[#C9A45C] group-hover:bg-[#C9A45C] group-hover:text-[#043927]">
                           <Play size={18} fill="currentColor" />
                         </span>
@@ -202,7 +216,7 @@ export default function HomeGallery() {
                     </span>
                     {item.media_type === "video" && (
                       <span className="inline-flex items-center gap-1 rounded-full bg-black/70 px-2 py-1 text-[9px] font-semibold uppercase tracking-wider text-white backdrop-blur-sm">
-                        <Film size={10} /> Video
+                        <Film size={10} /> {parsedVideo.label}
                       </span>
                     )}
                   </div>

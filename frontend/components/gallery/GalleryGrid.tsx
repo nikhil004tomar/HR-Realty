@@ -17,6 +17,8 @@ import {
 import {
   getPublicGallery,
   getGalleryMediaUrl,
+  getGalleryCardThumbnail,
+  parseGalleryVideoSource,
   FALLBACK_GALLERY_ITEMS,
   DISPLAY_CATEGORIES,
   CATEGORY_MAP,
@@ -93,7 +95,9 @@ export default function GalleryGrid() {
 
     return items.filter((item) => {
       const matchesCategory =
-        backendCategory === "all" || item.category === backendCategory;
+        backendCategory === "all" ||
+        item.category === backendCategory ||
+        (backendCategory === "videos" && item.media_type === "video");
       const matchesMedia =
         mediaFilter === "all" || item.media_type === mediaFilter;
       const matchesSearch =
@@ -283,6 +287,10 @@ export default function GalleryGrid() {
           >
             {filteredItems.map((item, index) => {
               const mediaUrl = getGalleryMediaUrl(item.file_url);
+              const cardThumb = getGalleryCardThumbnail(item);
+              const parsedVideo = parseGalleryVideoSource(
+                item.video_url || item.file_url
+              );
               const displayCat =
                 BACKEND_TO_DISPLAY_CATEGORY[item.category] || item.category;
 
@@ -318,17 +326,21 @@ export default function GalleryGrid() {
                   <div className={`relative w-full overflow-hidden ${aspectClasses}`}>
                     {item.media_type === "video" ? (
                       <div className="relative h-full w-full bg-black">
-                        {/* eslint-disable-next-line @next/next/no-img-element */}
-                        <img
-                          src={
-                            item.thumbnail_url
-                              ? getGalleryMediaUrl(item.thumbnail_url)
-                              : "https://images.unsplash.com/photo-1511818966892-d7d671e672a2?w=1000"
-                          }
-                          alt={item.title}
-                          className="h-full w-full object-cover transition duration-700 group-hover:scale-105"
-                          loading={index > 2 ? "lazy" : "eager"}
-                        />
+                        {cardThumb ? (
+                          // eslint-disable-next-line @next/next/no-img-element
+                          <img
+                            src={cardThumb}
+                            alt={item.title}
+                            className="h-full w-full object-cover transition duration-700 group-hover:scale-105"
+                            loading={index > 2 ? "lazy" : "eager"}
+                          />
+                        ) : parsedVideo.kind === "instagram" ? (
+                          <div className="flex h-full w-full flex-col items-center justify-center bg-gradient-to-br from-[#833ab4] via-[#fd1d1d] to-[#fcb045] p-6 text-center text-white">
+                            <p className="text-xs font-bold uppercase tracking-[0.25em] opacity-90">
+                              {parsedVideo.label}
+                            </p>
+                          </div>
+                        ) : null}
                         <div className="absolute inset-0 flex items-center justify-center bg-black/25">
                           <span className="flex h-16 w-16 items-center justify-center rounded-full border border-white/75 bg-white/20 text-white shadow-lg backdrop-blur-md transition duration-300 group-hover:scale-110 group-hover:border-[#C9A45C] group-hover:bg-[#C9A45C] group-hover:text-[#043927]">
                             <Play size={24} fill="currentColor" />
@@ -355,8 +367,8 @@ export default function GalleryGrid() {
                           {displayCat}
                         </span>
                         {item.media_type === "video" && (
-                          <span className="inline-flex items-center gap-1 rounded-full bg-black/60 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wider text-white backdrop-blur-xs">
-                            <Film size={11} /> Video
+                          <span className="inline-flex items-center gap-1 rounded-full bg-black/65 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wider text-white backdrop-blur-xs">
+                            <Film size={11} /> {parsedVideo.label}
                           </span>
                         )}
                       </div>

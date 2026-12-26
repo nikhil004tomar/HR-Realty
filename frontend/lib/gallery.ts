@@ -125,6 +125,137 @@ export function getGalleryMediaUrl(url?: string | null): string {
   return `${API_URL}${cleanUrl.startsWith("/") ? cleanUrl : `/${cleanUrl}`}`;
 }
 
+export type GalleryVideoKind = "youtube" | "instagram" | "direct_video";
+
+export interface ParsedGalleryVideo {
+  kind: GalleryVideoKind;
+  rawUrl: string;
+  embedUrl: string | null;
+  autoplayEmbedUrl: string | null;
+  thumbnailFallback: string | null;
+  label: string;
+}
+
+/**
+ * Detect whether a video URL points to YouTube (watch, shorts, live, youtu.be),
+ * Instagram (reel, p, tv), or a direct hosted video stream.
+ */
+export function parseGalleryVideoSource(url?: string | null): ParsedGalleryVideo {
+  const raw = (url || "").trim();
+  if (!raw) {
+    return {
+      kind: "direct_video",
+      rawUrl: "",
+      embedUrl: null,
+      autoplayEmbedUrl: null,
+      thumbnailFallback: null,
+      label: "Video",
+    };
+  }
+
+  try {
+    const parsed = new URL(
+      raw.startsWith("http://") || raw.startsWith("https://")
+        ? raw
+        : `https://www.thehrrealty.com${raw.startsWith("/") ? raw : `/${raw}`}`
+    );
+    const host = parsed.hostname.toLowerCase();
+    const path = parsed.pathname;
+
+    // YouTube parsing
+    let youtubeId: string | null = null;
+    const isShort = path.startsWith("/shorts/");
+
+    if (host.includes("youtu.be")) {
+      const candidate = path.replace(/^\/+/, "").split("/")[0];
+      if (/^[A-Za-z0-9_-]{11}$/.test(candidate)) {
+        youtubeId = candidate;
+      }
+    } else if (
+      host.includes("youtube.com") ||
+      host.includes("youtube-nocookie.com")
+    ) {
+      if (path.startsWith("/watch")) {
+        const v = parsed.searchParams.get("v");
+        if (v && /^[A-Za-z0-9_-]{11}$/.test(v)) {
+          youtubeId = v;
+        }
+      } else {
+        for (const prefix of ["/shorts/", "/embed/", "/live/", "/v/"]) {
+          if (path.startsWith(prefix)) {
+            const candidate = path.slice(prefix.length).split("/")[0];
+            if (/^[A-Za-z0-9_-]{11}$/.test(candidate)) {
+              youtubeId = candidate;
+              break;
+            }
+          }
+        }
+      }
+    }
+
+    if (youtubeId) {
+      return {
+        kind: "youtube",
+        rawUrl: raw,
+        embedUrl: `https://www.youtube.com/embed/${youtubeId}?rel=0`,
+        autoplayEmbedUrl: `https://www.youtube.com/embed/${youtubeId}?autoplay=1&rel=0`,
+        thumbnailFallback: `https://img.youtube.com/vi/${youtubeId}/hqdefault.jpg`,
+        label: isShort ? "YouTube Short" : "YouTube",
+      };
+    }
+
+    // Instagram Reel / Post / TV parsing (supports /reel/CODE and /user/reel/CODE)
+    if (host.includes("instagram.com")) {
+      const igMatch = path.match(/\/(reel|reels|p|tv)\/([A-Za-z0-9_-]+)/i);
+      if (igMatch) {
+        const rawType = igMatch[1].toLowerCase();
+        const igType = rawType === "reels" ? "reel" : rawType;
+        const shortcode = igMatch[2];
+        return {
+          kind: "instagram",
+          rawUrl: raw,
+          embedUrl: `https://www.instagram.com/${igType}/${shortcode}/embed/captioned/`,
+          autoplayEmbedUrl: `https://www.instagram.com/${igType}/${shortcode}/embed/`,
+          thumbnailFallback: null,
+          label: igType === "reel" ? "Instagram Reel" : "Instagram Post",
+        };
+      }
+    }
+  } catch {
+    // Fall back safely to direct_video
+  }
+
+  return {
+    kind: "direct_video",
+    rawUrl: raw,
+    embedUrl: null,
+    autoplayEmbedUrl: null,
+    thumbnailFallback: null,
+    label: "Video",
+  };
+}
+
+/**
+ * Resolve the card thumbnail image for a gallery item, returning null for
+ * Instagram posts without a custom cover image so callers can render a crisp branded card.
+ */
+export function getGalleryCardThumbnail(item: GalleryItem): string | null {
+  if (item.thumbnail_url) {
+    return getGalleryMediaUrl(item.thumbnail_url);
+  }
+  if (item.media_type === "image") {
+    return getGalleryMediaUrl(item.file_url);
+  }
+  const parsed = parseGalleryVideoSource(item.video_url || item.file_url);
+  if (parsed.thumbnailFallback) {
+    return parsed.thumbnailFallback;
+  }
+  if (parsed.kind === "instagram") {
+    return null;
+  }
+  return "https://images.unsplash.com/photo-1511818966892-d7d671e672a2?w=1000";
+}
+
 /* ============================================================
    FALLBACK GALLERY DATA (When backend empty or offline)
 ============================================================ */
@@ -419,6 +550,50 @@ export async function deleteGalleryItem(id: number): Promise<{ message: string }
       errorData?.detail ||
       errorData?.message ||
       "Failed to delete gallery item.";
+    throw new Error(typeof message === "string" ? message : JSON.stringify(message));
+  }
+
+  return res.json();
+}
+
+export interface GalleryLinkCreatePayload {
+  title: string;
+  media_url: string;
+  category: BackendCategory;
+  media_type: "image" | "video";
+  thumbnail_url?: string | null;
+  description?: string | null;
+  alt_text?: string | null;
+  display_order?: number;
+  is_published?: boolean;
+}
+
+/**
+ * Create a gallery item from a YouTube, Instagram, or external media link.
+ */
+export async function uploadGalleryLink(
+  payload: GalleryLinkCreatePayload
+): Promise<GalleryItem> {
+  const token = getToken();
+  if (!token) {
+    throw new Error("Unauthorized: Admin token missing");
+  }
+
+  const res = await fetch(`${API_URL}/api/gallery/admin/upload-link`, {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${token}`,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify(payload),
+  });
+
+  if (!res.ok) {
+    const errorData = await res.json().catch(() => null);
+    const message =
+      errorData?.detail ||
+      errorData?.message ||
+      "Failed to save media link.";
     throw new Error(typeof message === "string" ? message : JSON.stringify(message));
   }
 

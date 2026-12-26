@@ -739,9 +739,9 @@ class GalleryItemCreate(BaseModel):
         "site",
         "videos",
         "press",
-    ]
+    ] = "videos"
 
-    media_type: Literal["image", "video"]
+    media_type: Literal["image", "video"] = "video"
 
     file_url: str
 
@@ -753,7 +753,34 @@ class GalleryItemCreate(BaseModel):
 
     display_order: int = 0
 
-    is_published: bool = False
+    is_published: bool = True
+
+
+class GalleryLinkCreate(BaseModel):
+
+    title: str
+
+    media_url: str
+
+    category: Literal[
+        "projects",
+        "events",
+        "site",
+        "videos",
+        "press",
+    ] = "videos"
+
+    media_type: Literal["image", "video"] = "video"
+
+    thumbnail_url: str | None = None
+
+    description: str | None = None
+
+    alt_text: str | None = None
+
+    display_order: int = 0
+
+    is_published: bool = True
 
 
 # ============================================================

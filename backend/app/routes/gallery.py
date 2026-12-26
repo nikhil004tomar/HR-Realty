@@ -1,4 +1,6 @@
 
+import re
+from urllib.parse import parse_qs, urlparse
 import uuid
 from pathlib import Path
 from typing import Annotated
@@ -11,7 +13,7 @@ from fastapi import (
     HTTPException,
     UploadFile,
 )
-from sqlalchemy import select
+from sqlalchemy import or_, select
 from sqlalchemy.orm import Session
 
 from ..database import get_db, UPLOAD_PATH
@@ -19,6 +21,7 @@ from ..models import GalleryItem, Admin
 from ..schemas import (
     GalleryItemResponse,
     GalleryItemUpdate,
+    GalleryLinkCreate,
 )
 from ..auth import get_current_admin
 
@@ -164,6 +167,46 @@ async def save_gallery_file(
     return f"/uploads/gallery/{category}/{filename}"
 
 
+def _extract_youtube_id(url: str) -> str | None:
+    """Extract a 11-char YouTube video ID from standard, short, or shorts URLs."""
+    try:
+        parsed = urlparse(url)
+    except Exception:
+        return None
+
+    host = (parsed.netloc or "").lower()
+    path = parsed.path or ""
+
+    if "youtu.be" in host:
+        candidate = path.strip("/").split("/")[0]
+        return candidate if re.fullmatch(r"[A-Za-z0-9_-]{11}", candidate) else None
+
+    if "youtube.com" in host or "youtube-nocookie.com" in host:
+        if path.startswith("/watch"):
+            vid = parse_qs(parsed.query).get("v", [None])[0]
+            if vid and re.fullmatch(r"[A-Za-z0-9_-]{11}", vid):
+                return vid
+        for prefix in ("/shorts/", "/embed/", "/live/", "/v/"):
+            if path.startswith(prefix):
+                candidate = path[len(prefix):].split("/")[0]
+                if re.fullmatch(r"[A-Za-z0-9_-]{11}", candidate):
+                    return candidate
+    return None
+
+
+def _validate_external_media_url(raw_url: str) -> str:
+    url = raw_url.strip()
+    if not url:
+        raise HTTPException(status_code=400, detail="Media URL is required.")
+    parsed = urlparse(url)
+    if parsed.scheme.lower() not in {"http", "https"} or not parsed.netloc:
+        raise HTTPException(
+            status_code=400,
+            detail="Please enter a valid http:// or https:// URL.",
+        )
+    return url
+
+
 def delete_gallery_file(file_url: str | None):
 
     if not file_url:
@@ -207,9 +250,17 @@ def get_public_gallery(
                 detail="Invalid gallery category.",
             )
 
-        query = query.where(
-            GalleryItem.category == category
-        )
+        if category == "videos":
+            query = query.where(
+                or_(
+                    GalleryItem.category == "videos",
+                    GalleryItem.media_type == "video",
+                )
+            )
+        else:
+            query = query.where(
+                GalleryItem.category == category
+            )
 
     query = query.order_by(
         GalleryItem.display_order.asc(),
@@ -273,6 +324,52 @@ def get_admin_gallery(
 # ============================================================
 
 @router.post(
+    "/admin/upload-link",
+    response_model=GalleryItemResponse,
+    status_code=201,
+)
+def create_gallery_link_item(
+    payload: GalleryLinkCreate,
+    db: Session = Depends(get_db),
+    current_admin: Admin = Depends(get_current_admin),
+):
+    title = payload.title.strip()
+    if not title:
+        raise HTTPException(
+            status_code=400,
+            detail="Title is required.",
+        )
+
+    clean_url = _validate_external_media_url(payload.media_url)
+
+    clean_thumb: str | None = None
+    if payload.thumbnail_url and payload.thumbnail_url.strip():
+        clean_thumb = _validate_external_media_url(payload.thumbnail_url)
+    elif payload.media_type == "video":
+        yt_id = _extract_youtube_id(clean_url)
+        if yt_id:
+            clean_thumb = f"https://img.youtube.com/vi/{yt_id}/hqdefault.jpg"
+
+    item = GalleryItem(
+        title=title,
+        description=payload.description.strip() if payload.description else None,
+        category=payload.category,
+        media_type=payload.media_type,
+        file_url=clean_url,
+        thumbnail_url=clean_thumb,
+        video_url=clean_url if payload.media_type == "video" else None,
+        alt_text=payload.alt_text.strip() if payload.alt_text else None,
+        display_order=payload.display_order,
+        is_published=payload.is_published,
+    )
+
+    db.add(item)
+    db.commit()
+    db.refresh(item)
+    return item
+
+
+@router.post(
     "/admin/upload",
     response_model=GalleryItemResponse,
     status_code=201,
@@ -281,7 +378,10 @@ async def upload_gallery_item(
     title: Annotated[str, Form()],
     category: Annotated[str, Form()],
     media_type: Annotated[str, Form()],
-    file: Annotated[UploadFile, File()],
+    file: Annotated[UploadFile | None, File()] = None,
+    media_url: Annotated[str | None, Form()] = None,
+    thumbnail_url: Annotated[str | None, Form()] = None,
+    thumbnail_file: Annotated[UploadFile | None, File()] = None,
     description: Annotated[str | None, Form()] = None,
     alt_text: Annotated[str | None, Form()] = None,
     display_order: Annotated[int, Form()] = 0,
@@ -310,27 +410,54 @@ async def upload_gallery_item(
             detail="Media type must be image or video.",
         )
 
-    extension = Path(file.filename or "").suffix.lower()
+    saved_file_url: str | None = None
+    saved_thumb_url: str | None = None
 
-    if media_type == "image" and extension not in IMAGE_TYPES:
+    if file is not None and (file.filename or "").strip():
+        extension = Path(file.filename or "").suffix.lower()
+
+        if media_type == "image" and extension not in IMAGE_TYPES:
+            raise HTTPException(
+                status_code=400,
+                detail="Please upload a supported image.",
+            )
+
+        if media_type == "video" and extension not in VIDEO_TYPES:
+            raise HTTPException(
+                status_code=400,
+                detail="Please upload a supported video.",
+            )
+
+        if (category == "videos") != (media_type == "video"):
+            raise HTTPException(
+                status_code=400,
+                detail="Use the Videos category for videos and other categories for images.",
+            )
+
+        saved_file_url = await save_gallery_file(file, category)
+    elif media_url and media_url.strip():
+        saved_file_url = _validate_external_media_url(media_url)
+    else:
         raise HTTPException(
             status_code=400,
-            detail="Please upload a supported image.",
+            detail="Please provide a media file or a valid video/post URL.",
         )
 
-    if media_type == "video" and extension not in VIDEO_TYPES:
-        raise HTTPException(
-            status_code=400,
-            detail="Please upload a supported video.",
-        )
-
-    if (category == "videos") != (media_type == "video"):
-        raise HTTPException(
-            status_code=400,
-            detail="Use the Videos category for videos and other categories for images.",
-        )
-
-    file_url = await save_gallery_file(file, category)
+    if thumbnail_file is not None and (thumbnail_file.filename or "").strip():
+        thumb_ext = Path(thumbnail_file.filename or "").suffix.lower()
+        if thumb_ext not in IMAGE_TYPES:
+            delete_gallery_file(saved_file_url)
+            raise HTTPException(
+                status_code=400,
+                detail="Thumbnail must be a JPG, PNG, or WEBP image.",
+            )
+        saved_thumb_url = await save_gallery_file(thumbnail_file, "projects")
+    elif thumbnail_url and thumbnail_url.strip():
+        saved_thumb_url = _validate_external_media_url(thumbnail_url)
+    elif media_type == "video" and media_url:
+        yt_id = _extract_youtube_id(saved_file_url)
+        if yt_id:
+            saved_thumb_url = f"https://img.youtube.com/vi/{yt_id}/hqdefault.jpg"
 
     try:
         item = GalleryItem(
@@ -338,8 +465,9 @@ async def upload_gallery_item(
             description=description,
             category=category,
             media_type=media_type,
-            file_url=file_url,
-            video_url=file_url if media_type == "video" else None,
+            file_url=saved_file_url,
+            thumbnail_url=saved_thumb_url,
+            video_url=saved_file_url if media_type == "video" else None,
             alt_text=alt_text,
             display_order=display_order,
             is_published=is_published,
@@ -353,7 +481,8 @@ async def upload_gallery_item(
 
     except Exception:
         db.rollback()
-        delete_gallery_file(file_url)
+        delete_gallery_file(saved_file_url)
+        delete_gallery_file(saved_thumb_url)
         raise
 
 
@@ -394,8 +523,17 @@ def update_gallery_item(
         setattr(item, field, value)
 
     if (
+        item.media_type == "video"
+        and "video_url" in changes
+        and changes["video_url"]
+        and not item.file_url.startswith("/uploads/")
+    ):
+        item.file_url = changes["video_url"]
+
+    if (
         (item.category == "videos") !=
         (item.media_type == "video")
+        and item.file_url.startswith("/uploads/")
     ):
         raise HTTPException(
             status_code=400,
@@ -461,11 +599,13 @@ def delete_gallery_item(
         )
 
     file_url = item.file_url
+    thumbnail_url = item.thumbnail_url
 
     db.delete(item)
     db.commit()
 
     delete_gallery_file(file_url)
+    delete_gallery_file(thumbnail_url)
 
     return {
         "message": "Gallery item deleted successfully.",
