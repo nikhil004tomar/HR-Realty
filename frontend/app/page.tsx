@@ -7,6 +7,7 @@ import HomeGallery from "@/components/HomeGallery";
 import OurProjects from "@/components/OurProjects";
 import Testimonials from "@/components/Testimonials";
 import FAQSection from "@/components/FAQSection";
+import GuestHouseLocation from "@/components/GuestHouseLocation";
 import InquiryForm from "@/components/InquiryForm";
 
 export const metadata: Metadata = {
@@ -162,6 +163,12 @@ export default function Page() {
 
         <FAQSection />
       </section>
+
+      {/* =====================================================
+          GUEST HOUSE LOCATION
+      ===================================================== */}
+
+      <GuestHouseLocation />
 
       {/* =====================================================
           PROPERTY INQUIRY

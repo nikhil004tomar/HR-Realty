@@ -1,3 +1,5 @@
+import { GUEST_HOUSE_MAPS_URL } from "@/components/GuestHouseLocation";
+
 export default function ContactCTA() {
   return (
     <section className="bg-white py-16 md:py-24">
@@ -147,8 +149,8 @@ export default function ContactCTA() {
           </div>
 
 
-          {/* BOTTOM CONTACT INFO */}
-          <div className="mt-10 grid gap-4 border-t border-white/15 pt-7 sm:grid-cols-3">
+            {/* BOTTOM CONTACT INFO */}
+          <div className="mt-10 grid gap-4 border-t border-white/15 pt-7 sm:grid-cols-2 lg:grid-cols-4">
 
             <div>
               <p className="text-xs uppercase tracking-wider text-white/40">
@@ -190,6 +192,21 @@ export default function ContactCTA() {
                 className="mt-1 block text-sm font-medium text-white transition-colors duration-200 hover:text-[#C9A45C]"
               >
                 View Location
+              </a>
+            </div>
+
+            <div>
+              <p className="text-xs uppercase tracking-wider text-white/40">
+                Guest House
+              </p>
+
+              <a
+                href={GUEST_HOUSE_MAPS_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="mt-1 block text-sm font-medium text-white transition-colors duration-200 hover:text-[#C9A45C]"
+              >
+                Rameshwar Paradise Club House
               </a>
             </div>
 

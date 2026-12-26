@@ -6,6 +6,7 @@ import VisionMission from "@/components/about/VisionMission";
 import DiscoverFuture from "@/components/about/DiscoverFuture";
 import ValuesSection from "@/components/about/ValuesSection";
 import ContactCTA from "@/components/about/ContactCTA";
+import GuestHouseLocation from "@/components/GuestHouseLocation";
 import InquiryForm from "@/components/InquiryForm";
 import OurTeam from "@/components/about/OurTeam";
 
@@ -146,6 +147,8 @@ export default function AboutPage() {
         <section aria-label="Contact HR Realty International">
           <ContactCTA />
         </section>
+
+        <GuestHouseLocation />
 
         <section
           id="contact"

@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { GUEST_HOUSE_MAPS_URL } from "@/components/GuestHouseLocation";
 import {
   FaLinkedinIn,
   FaFacebookF,
@@ -290,6 +291,19 @@ export default function Footer() {
                   Office
                 </span>
                 OFFICE NO-1909 18TH FLOOR GALAXY BLUE SAPPHIRE PLAZA SECTOR-4 GREATER NOIDA WEST, 201309
+              </a>
+
+              {/* Guest House */}
+              <a
+                href={GUEST_HOUSE_MAPS_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="block transition hover:text-white"
+              >
+                <span className="mb-1 block text-xs uppercase tracking-wider text-white/40">
+                  Guest House
+                </span>
+                Rameshwar Paradise Club House, Gujarat
               </a>
 
             </div>
