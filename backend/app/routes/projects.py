@@ -882,7 +882,7 @@ def delete_project_layout_plan(
 # HELPER — DELETE BROCHURE FILE SAFELY
 # ============================================================
 
-MAX_BROCHURE_SIZE = 25 * 1024 * 1024
+MAX_BROCHURE_SIZE = 100 * 1024 * 1024  # 100 MB
 
 
 def _delete_brochure_file(file_url: str | None) -> None:
@@ -931,7 +931,7 @@ async def _read_and_store_project_pdf(
     file: UploadFile,
     prefix: str,
 ) -> tuple[str, str, int]:
-    """Validate an uploaded PDF file, store it under the project directory, and return (file_url, original_name, size)."""
+    """Validate an uploaded PDF file, stream it under the project directory, and return (file_url, original_name, size)."""
     original_name = (file.filename or f"{prefix}.pdf").strip()
     if not original_name.lower().endswith(".pdf") and (
         file.content_type or ""
@@ -941,34 +941,50 @@ async def _read_and_store_project_pdf(
             detail="Only PDF files are allowed.",
         )
 
-    raw_bytes = await file.read()
-    if not raw_bytes:
-        raise HTTPException(
-            status_code=400,
-            detail="Uploaded PDF file is empty.",
-        )
-
-    if len(raw_bytes) > MAX_BROCHURE_SIZE:
-        raise HTTPException(
-            status_code=400,
-            detail="PDF file exceeds the 25 MB size limit.",
-        )
-
-    if not raw_bytes.lstrip().startswith(b"%PDF-"):
-        raise HTTPException(
-            status_code=400,
-            detail="Invalid PDF file format.",
-        )
-
     project_dir = UPLOAD_PATH / "projects" / project_slug
     project_dir.mkdir(parents=True, exist_ok=True)
 
     filename = f"{prefix}-{uuid4().hex[:10]}.pdf"
     file_path = project_dir / filename
-    file_path.write_bytes(raw_bytes)
+    total_size = 0
+
+    try:
+        with file_path.open("wb") as output:
+            while True:
+                chunk = await file.read(1024 * 1024)
+                if not chunk:
+                    break
+
+                total_size += len(chunk)
+                if total_size > MAX_BROCHURE_SIZE:
+                    raise HTTPException(
+                        status_code=413,
+                        detail="PDF file exceeds the 100 MB size limit.",
+                    )
+
+                output.write(chunk)
+
+        if total_size == 0:
+            raise HTTPException(
+                status_code=400,
+                detail="Uploaded PDF file is empty.",
+            )
+
+        with file_path.open("rb") as saved_file:
+            header = saved_file.read(64)
+
+        if not header.lstrip().startswith(b"%PDF-"):
+            raise HTTPException(
+                status_code=400,
+                detail="Invalid PDF file format.",
+            )
+    except Exception:
+        if file_path.exists():
+            file_path.unlink(missing_ok=True)
+        raise
 
     file_url = f"/uploads/projects/{project_slug}/{filename}"
-    return file_url, original_name, len(raw_bytes)
+    return file_url, original_name, total_size
 
 
 @router.post(

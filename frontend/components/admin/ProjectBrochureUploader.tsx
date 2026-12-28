@@ -19,7 +19,7 @@ import { getImageUrl, type Project } from "@/lib/projects";
 type BrochureData = NonNullable<Project["brochure"]>;
 type DocumentData = NonNullable<Project["documents"]>[number];
 
-const MAX_PDF_BYTES = 25 * 1024 * 1024;
+const MAX_PDF_BYTES = 100 * 1024 * 1024;
 
 function formatBytes(bytes?: number | null): string {
   if (!bytes || bytes <= 0) return "PDF";
@@ -34,7 +34,7 @@ function validatePdfFile(file: File | undefined | null): string | null {
     file.type === "application/pdf" ||
     file.name.toLowerCase().endsWith(".pdf");
   if (!isPdf) return "Please select a valid PDF (.pdf) file.";
-  if (file.size > MAX_PDF_BYTES) return "PDF file must be 25 MB or smaller.";
+  if (file.size > MAX_PDF_BYTES) return "PDF file must be 100 MB or smaller.";
   return null;
 }
 
@@ -401,7 +401,7 @@ export default function ProjectBrochureUploader({
           </h3>
           <p className="mt-1 text-sm text-gray-500">
             This PDF opens automatically in the inline embedded PDF viewer on
-            the project page (up to 25 MB).
+            the project page (up to 100 MB).
           </p>
         </div>
 
@@ -491,7 +491,7 @@ export default function ProjectBrochureUploader({
                   Click to choose a PDF file or drag and drop here
                 </p>
                 <p className="mt-1 text-xs text-gray-500">
-                  Only .pdf files (max 25 MB)
+                  Only .pdf files (max 100 MB)
                 </p>
               </div>
             )}
