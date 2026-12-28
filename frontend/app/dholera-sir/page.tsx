@@ -5,19 +5,25 @@ import DholeraGrowthSection from "@/components/DholeraGrowthSection";
 const SITE_URL = "https://www.thehrrealty.com";
 
 export const metadata: Metadata = {
-  title: "Dholera SIR Smart City | Vision, Infrastructure & Investment Guide",
+  title:
+    "About Dholera SIR Smart City | Vision, Infrastructure & Investment Guide",
   description:
-    "Complete guide to Dholera Special Investment Region (SIR) in Gujarat. Learn about DMIC connectivity, ABCD building, expressway, greenfield smart city development and property opportunities.",
+    "Complete guide about Dholera and Dholera Special Investment Region (SIR) in Gujarat. Learn about Dholera Smart City, DMIC connectivity, ABCD building, Dholera International Airport, expressway, 22 villages, and property opportunities.",
   keywords: [
+    "About Dholera",
+    "About Dholera SIR",
+    "Dholera",
     "Dholera SIR",
     "Dholera Special Investment Region",
     "Dholera Smart City",
+    "Dholera Smart City Gujarat",
     "DMIC Dholera",
     "Dholera SIR Gujarat",
     "Dholera greenfield city",
     "Dholera SIR property investment",
     "Dholera SIR town planning",
     "Dholera SIR master plan",
+    "Dholera 22 villages",
     "Dholera industrial corridor",
   ],
   alternates: {

@@ -10,8 +10,11 @@ export const metadata: Metadata = {
   description:
     "Explore verified plotted developments, commercial projects, and residential opportunities in Dholera SIR, Gujarat. High-yield real estate investments with legal assurance.",
   keywords: [
+    "Dholera",
+    "About Dholera",
     "Dholera SIR projects",
     "Dholera real estate projects",
+    "Dholera Smart City plots",
     "residential plots Dholera",
     "commercial land Dholera SIR",
     "Dholera investment projects",

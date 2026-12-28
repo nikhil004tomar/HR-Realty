@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Image from "next/image";
 import { notFound } from "next/navigation";
 
@@ -50,6 +51,50 @@ function getImageUrl(imageUrl?: string | null) {
 
   // Relative upload path
   return `${API_URL}${url.startsWith("/") ? url : `/${url}`}`;
+}
+
+const SITE_URL = "https://www.thehrrealty.com";
+
+export async function generateMetadata({
+  params,
+}: PageProps): Promise<Metadata> {
+  const { slug } = await params;
+  const data = await getConnectivity(slug);
+  if (!data) {
+    return {
+      title: "Dholera SIR Connectivity | HR Realty International",
+      description:
+        "Learn about Dholera SIR multimodal infrastructure and connectivity.",
+    };
+  }
+
+  const title = `${data.title} | Dholera SIR Connectivity | HR Realty International`;
+  const description =
+    data.description?.slice(0, 160) ||
+    `Explore ${data.title} connectivity and infrastructure in Dholera SIR Smart City, Gujarat.`;
+
+  return {
+    title,
+    description,
+    keywords: [
+      data.title,
+      "Dholera SIR connectivity",
+      "About Dholera",
+      "Dholera Smart City",
+      "Dholera infrastructure",
+    ],
+    alternates: {
+      canonical: `${SITE_URL}/dholera-sir/connectivity/${slug}`,
+    },
+    openGraph: {
+      title,
+      description,
+      url: `${SITE_URL}/dholera-sir/connectivity/${slug}`,
+      siteName: "HR Realty International",
+      type: "article",
+    },
+    robots: { index: true, follow: true },
+  };
 }
 
 /* =========================================================

@@ -12,23 +12,32 @@ import GuestHouseLocation from "@/components/GuestHouseLocation";
 import InquiryForm from "@/components/InquiryForm";
 
 export const metadata: Metadata = {
-  title: "Dholera SIR Real Estate & Property Opportunities",
+  title:
+    "Dholera Real Estate, About Dholera SIR & Property Opportunities | HR Realty International",
 
   description:
-    "Explore Dholera SIR real estate, land, plotted developments, bulk land opportunities and channel partner opportunities with HR Realty International.",
+    "Discover everything about Dholera, Dholera SIR Smart City, and verified residential plots, plotted developments, bulk land, and real estate investment opportunities in Dholera, Gujarat with HR Realty International.",
 
   keywords: [
+    "Dholera",
+    "About Dholera",
+    "About Dholera SIR",
     "Dholera SIR",
+    "Dholera Smart City",
     "Dholera SIR real estate",
     "Dholera property",
     "Dholera land",
     "Dholera plots",
+    "Dholera residential plots",
     "Dholera investment",
     "Dholera SIR Gujarat",
     "Dholera real estate",
     "Dholera plotted development",
     "Dholera bulk land",
     "Dholera channel partner",
+    "Dholera International Airport",
+    "Ahmedabad Dholera Expressway",
+    "Dholera SIR master plan",
     "DMIC Dholera",
     "Dholera infrastructure",
   ],
@@ -38,9 +47,10 @@ export const metadata: Metadata = {
   },
 
   openGraph: {
-    title: "Dholera SIR Real Estate & Property Opportunities",
+    title:
+      "Dholera SIR Real Estate & About Dholera Smart City | HR Realty International",
     description:
-      "Explore land, plotted developments, bulk land and channel partner opportunities in Dholera SIR, Gujarat.",
+      "Explore Dholera Smart City insights, land, residential plots, plotted developments, bulk land, and channel partner opportunities in Dholera SIR, Gujarat.",
     url: "https://www.thehrrealty.com/",
     siteName: "HR Realty International",
     type: "website",
@@ -57,16 +67,94 @@ export const metadata: Metadata = {
 
   twitter: {
     card: "summary_large_image",
-    title: "Dholera SIR Real Estate | HR Realty International",
+    title: "Dholera SIR Real Estate & About Dholera | HR Realty International",
     description:
-      "Explore real estate and property opportunities in Dholera SIR, Gujarat.",
+      "Explore Dholera Smart City, residential plots, bulk land, and property opportunities in Dholera SIR, Gujarat.",
     images: ["/images/logo.png"],
+  },
+};
+
+const homeFaqSchema = {
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  mainEntity: [
+    {
+      "@type": "Question",
+      name: "What is Dholera Smart City?",
+      acceptedAnswer: {
+        "@type": "Answer",
+        text: "Dholera Smart City is India's first and largest Greenfield Smart City, strategically planned under the Delhi-Mumbai Industrial Corridor (DMIC). Spread across approximately 920 sq. km, Dholera SIR (Special Investment Region) includes Dholera International Airport, Ahmedabad-Dholera Expressway, semiconductor and EV industrial zones, and multimodal logistics connectivity.",
+      },
+    },
+    {
+      "@type": "Question",
+      name: "Is Dholera Smart City a good investment in 2026?",
+      acceptedAnswer: {
+        "@type": "Answer",
+        text: "Dholera is an infrastructure-led development opportunity driven by the Dholera International Airport, Ahmedabad-Dholera Expressway, and semiconductor/industrial zones. Investors should evaluate individual projects, locations, legal documentation, and development status.",
+      },
+    },
+    {
+      "@type": "Question",
+      name: "What is the price of residential plots in Dholera?",
+      acceptedAnswer: {
+        "@type": "Answer",
+        text: "Plot prices in Dholera vary depending on location, connectivity, proximity to major infrastructure, legal status and zoning, development stage, and plot specifications.",
+      },
+    },
+    {
+      "@type": "Question",
+      name: "Is Dholera a government-approved project?",
+      acceptedAnswer: {
+        "@type": "Answer",
+        text: "Dholera SIR is a government-notified and planned development in Gujarat supported by planning and development authorities associated with Dholera SIR and the Delhi-Mumbai Industrial Corridor.",
+      },
+    },
+    {
+      "@type": "Question",
+      name: "What are the latest updates in Dholera Smart City?",
+      acceptedAnswer: {
+        "@type": "Answer",
+        text: "Major developments in Dholera Smart City include Dholera International Airport development, Ahmedabad-Dholera Expressway development, semiconductor and electronics manufacturing ecosystem, renewable energy development, and Activation Area infrastructure.",
+      },
+    },
+  ],
+};
+
+const homePageSchema = {
+  "@context": "https://schema.org",
+  "@type": "WebPage",
+  "@id": "https://www.thehrrealty.com/#webpage",
+  url: "https://www.thehrrealty.com/",
+  name: "Dholera Real Estate, About Dholera SIR & Property Opportunities | HR Realty International",
+  description:
+    "Discover everything about Dholera, Dholera SIR Smart City, and verified residential plots, plotted developments, bulk land, and real estate investment opportunities in Gujarat.",
+  inLanguage: "en-IN",
+  about: {
+    "@type": "Place",
+    name: "Dholera Special Investment Region (Dholera SIR), Gujarat, India",
+  },
+  isPartOf: {
+    "@id": "https://www.thehrrealty.com/#website",
   },
 };
 
 export default function Page() {
   return (
-    <main className="min-h-screen bg-[#043927]">
+    <>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{
+          __html: JSON.stringify(homePageSchema),
+        }}
+      />
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{
+          __html: JSON.stringify(homeFaqSchema),
+        }}
+      />
+      <main className="min-h-screen bg-[#043927]">
       {/* =====================================================
           HERO
       ===================================================== */}
@@ -84,7 +172,7 @@ export default function Page() {
         className="bg-[#043927]"
       >
         <h2 id="dholera-location-heading" className="sr-only">
-          Dholera SIR Location and Connectivity
+          About Dholera SIR Location, Master Plan and Connectivity
         </h2>
 
         <DholeraSIRMap />
@@ -165,7 +253,7 @@ export default function Page() {
         className="bg-[#043927]"
       >
         <h2 id="faq-heading" className="sr-only">
-          Frequently Asked Questions About Dholera SIR
+          About Dholera &amp; Dholera Smart City — Frequently Asked Questions
         </h2>
 
         <FAQSection />
@@ -191,6 +279,7 @@ export default function Page() {
 
         <InquiryForm />
       </section>
-    </main>
+      </main>
+    </>
   );
 }

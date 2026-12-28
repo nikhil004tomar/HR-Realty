@@ -22,7 +22,10 @@ export const metadata: Metadata = {
   keywords: [
     "HR Realty International",
     "about HR Realty",
+    "About Dholera",
+    "Dholera",
     "Dholera SIR real estate company",
+    "Dholera Smart City",
     "Dholera real estate",
     "Dholera property",
     "Dholera land",

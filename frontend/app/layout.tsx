@@ -27,18 +27,24 @@ export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
 
   title: {
-    default: "HR Realty International | Dholera SIR Real Estate",
+    default: "HR Realty International | Dholera SIR Real Estate & About Dholera Smart City",
     template: "%s | HR Realty International",
   },
 
   description:
-    "Explore real estate, land, plotted developments, bulk land and property opportunities in Dholera SIR, Gujarat, with HR Realty International.",
+    "Explore Dholera, learn about Dholera SIR Smart City, and discover verified land, residential plots, plotted developments, and bulk land opportunities in Dholera, Gujarat with HR Realty International.",
 
   keywords: [
+    "Dholera",
+    "About Dholera",
+    "About Dholera SIR",
     "Dholera SIR",
+    "Dholera Smart City",
+    "Dholera Special Investment Region",
     "Dholera SIR real estate",
     "Dholera property",
     "Dholera plots",
+    "Dholera residential plots",
     "Dholera land",
     "Dholera investment",
     "Dholera SIR property",
@@ -47,8 +53,12 @@ export const metadata: Metadata = {
     "Dholera bulk land",
     "Dholera channel partner",
     "Dholera SIR Gujarat",
+    "Dholera International Airport",
+    "Ahmedabad Dholera Expressway",
+    "Dholera SIR master plan",
     "DMIC Dholera",
     "DFC Dholera",
+    "HR Realty International",
   ],
 
   authors: [
@@ -112,17 +122,49 @@ export const metadata: Metadata = {
 
 const organizationSchema = {
   "@context": "https://schema.org",
-  "@type": "Organization",
+  "@type": ["Organization", "RealEstateAgent"],
   "@id": `${siteUrl}/#organization`,
   name: "HR Realty International",
   url: `${siteUrl}/`,
   logo: `${siteUrl}/images/logo.png`,
+  image: `${siteUrl}/images/logo.png`,
+  telephone: "+91-97738-92312",
+  email: "hrrealtyinternational@gmail.com",
   description:
-    "HR Realty International provides real estate and property opportunities in Dholera SIR, Gujarat, India.",
-  areaServed: {
-    "@type": "Place",
-    name: "Dholera SIR, Gujarat, India",
+    "HR Realty International is a trusted real estate partner specializing in Dholera SIR, Dholera Smart City information, verified plotted developments, residential plots, and bulk land opportunities in Gujarat, India.",
+  address: {
+    "@type": "PostalAddress",
+    streetAddress: "Office No-1909, 18th Floor, Galaxy Blue Sapphire Plaza, Sector-4",
+    addressLocality: "Greater Noida West",
+    postalCode: "201309",
+    addressCountry: "IN",
   },
+  areaServed: [
+    {
+      "@type": "Place",
+      name: "Dholera, Gujarat, India",
+    },
+    {
+      "@type": "Place",
+      name: "Dholera SIR (Special Investment Region), Gujarat, India",
+    },
+  ],
+  knowsAbout: [
+    "Dholera",
+    "About Dholera",
+    "Dholera SIR",
+    "Dholera Smart City",
+    "Dholera Real Estate",
+    "Dholera Plotted Development",
+    "Dholera Bulk Land",
+  ],
+  sameAs: [
+    "https://www.linkedin.com/company/hr-realty-international-pvt-ltd/posts/?viewAsMember=true",
+    "https://www.facebook.com/profile.php?id=61592553636902",
+    "https://www.instagram.com/hrrealtygroup/",
+    "https://www.youtube.com/@HR_REALTYGROUP",
+    "https://x.com/HRREALTYT",
+  ],
 };
 
 const websiteSchema = {
@@ -270,7 +312,7 @@ export default function RootLayout({
 
         <Footer />
         <WhatsAppFloatingButton />
-         <GoogleAnalytics gaId="G-HWVYMNSTVD" />
+        <GoogleAnalytics gaId="G-HWVYMNSTVD" />
       </body>
     </html>
   );

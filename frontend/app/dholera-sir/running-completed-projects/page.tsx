@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import {
   ArrowRight,
@@ -31,6 +32,38 @@ type Project = {
   features?: string[];
   benefits?: string[];
   icon: React.ElementType;
+};
+
+const SITE_URL = "https://www.thehrrealty.com";
+
+export const metadata: Metadata = {
+  title:
+    "Running & Completed Projects in Dholera SIR | Airport, Expressway & Tata Fab",
+  description:
+    "Latest updates on running and completed mega projects in Dholera SIR: Dholera International Airport, Ahmedabad-Dholera Expressway, Tata Semiconductor Plant, ABCD Building, and Solar Park.",
+  keywords: [
+    "Dholera running projects",
+    "Dholera completed projects",
+    "About Dholera",
+    "Dholera International Airport",
+    "Ahmedabad Dholera Expressway",
+    "Tata Semiconductor Plant Dholera",
+    "Dholera Solar Park",
+    "Dholera Smart City updates",
+    "Dholera SIR latest news",
+  ],
+  alternates: {
+    canonical: `${SITE_URL}/dholera-sir/running-completed-projects`,
+  },
+  openGraph: {
+    title: "Running & Completed Projects in Dholera SIR | HR Realty International",
+    description:
+      "Track active and completed infrastructure projects in Dholera Smart City including Airport, Expressway, Semiconductor Fab, and Solar Park.",
+    url: `${SITE_URL}/dholera-sir/running-completed-projects`,
+    siteName: "HR Realty International",
+    type: "website",
+  },
+  robots: { index: true, follow: true },
 };
 
 const projects: Project[] = [

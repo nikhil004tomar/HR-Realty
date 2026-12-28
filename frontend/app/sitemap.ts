@@ -1,5 +1,6 @@
 import type { MetadataRoute } from "next";
 import { getProjects } from "@/lib/projects";
+import { getAllConnectivity } from "@/lib/connectivity";
 
 const BASE_URL = "https://www.thehrrealty.com";
 
@@ -42,7 +43,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       url: `${BASE_URL}/dholera-sir`,
       lastModified: currentDate,
       changeFrequency: "weekly",
-      priority: 0.9,
+      priority: 0.95,
     },
     {
       url: `${BASE_URL}/dholera-sir/connectivity`,
@@ -66,7 +67,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       url: `${BASE_URL}/dholera-sir/projects`,
       lastModified: currentDate,
       changeFrequency: "monthly",
-      priority: 0.8,
+      priority: 0.9,
     },
     {
       url: `${BASE_URL}/dholera-sir/running-completed-projects`,
@@ -154,21 +155,47 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     },
   ];
 
-  // Dynamic projects routes
+  // Dynamic projects & connectivity routes
+  const dynamicRoutes: MetadataRoute.Sitemap = [];
+
   try {
     const projects = await getProjects();
-    const dynamicProjectRoutes: MetadataRoute.Sitemap = projects
-      .filter((p) => p.slug && p.is_published !== false)
-      .map((project) => ({
-        url: `${BASE_URL}/projects/${project.slug}`,
-        lastModified: project.updated_at ? new Date(project.updated_at) : currentDate,
-        changeFrequency: "weekly",
-        priority: 0.85,
-      }));
-
-    return [...staticRoutes, ...dynamicProjectRoutes];
+    for (const project of projects) {
+      if (project.slug && project.is_published !== false) {
+        dynamicRoutes.push({
+          url: `${BASE_URL}/projects/${project.slug}`,
+          lastModified: project.updated_at
+            ? new Date(project.updated_at)
+            : currentDate,
+          changeFrequency: "weekly",
+          priority: 0.85,
+        });
+      }
+    }
   } catch (error) {
     console.warn("Could not load dynamic project routes for sitemap:", error);
-    return staticRoutes;
   }
+
+  try {
+    const connectivityItems = await getAllConnectivity();
+    for (const item of connectivityItems) {
+      if (item.slug && item.is_published !== false) {
+        dynamicRoutes.push({
+          url: `${BASE_URL}/dholera-sir/connectivity/${item.slug}`,
+          lastModified: item.updated_at
+            ? new Date(item.updated_at)
+            : currentDate,
+          changeFrequency: "monthly",
+          priority: 0.8,
+        });
+      }
+    }
+  } catch (error) {
+    console.warn(
+      "Could not load dynamic connectivity routes for sitemap:",
+      error
+    );
+  }
+
+  return [...staticRoutes, ...dynamicRoutes];
 }

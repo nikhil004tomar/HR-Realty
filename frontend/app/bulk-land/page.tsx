@@ -13,12 +13,15 @@ export const metadata: Metadata = {
   description:
     "Explore bulk land opportunities in Dholera SIR, Gujarat with HR Realty International. Enquire about large land parcels, locations and property opportunities.",
   keywords: [
+    "Dholera",
+    "About Dholera",
     "bulk land Dholera",
     "bulk land Dholera SIR",
     "Dholera bulk land",
     "large land parcels Dholera",
     "Dholera land",
     "Dholera SIR land",
+    "Dholera Smart City land",
     "Dholera real estate",
     "Dholera property opportunities",
   ],
