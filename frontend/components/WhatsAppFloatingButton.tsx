@@ -2,7 +2,6 @@
 
 import { usePathname } from "next/navigation";
 import { FaWhatsapp } from "react-icons/fa";
-import { ENABLE_CHRISTMAS_THEME } from "@/components/ChristmasTheme";
 
 const WHATSAPP_NUMBER = "919773892312";
 const WHATSAPP_DEFAULT_MESSAGE =
@@ -19,13 +18,9 @@ export default function WhatsAppFloatingButton() {
     return null;
   }
 
-  const positionClasses = ENABLE_CHRISTMAS_THEME
-    ? "bottom-16 right-4 sm:bottom-[68px] sm:right-5"
-    : "bottom-5 right-4 sm:bottom-6 sm:right-6";
-
   return (
     <div
-      className={`fixed z-[1065] flex items-center gap-3 ${positionClasses}`}
+      className="fixed bottom-5 right-4 z-[1065] flex items-center gap-3 sm:bottom-6 sm:right-6"
     >
       <a
         href={WHATSAPP_URL}
