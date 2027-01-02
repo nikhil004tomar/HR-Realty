@@ -1,9 +1,29 @@
 "use client";
 
-import React, { useEffect, useRef, useState } from "react";
+import React, {
+  useEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from "react";
+import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { gsap } from "gsap";
+import {
+  ArrowRight,
+  ChevronDown,
+  LogOut,
+  MapPin,
+  User,
+} from "lucide-react";
+
+import {
+  CUSTOMER_AUTH_EVENT,
+  CUSTOMER_USER_KEY,
+  removeCustomerSession,
+  type CustomerProfile,
+} from "@/lib/customer-auth";
 
 export type PillNavItem = {
   label: string;
@@ -28,8 +48,24 @@ export interface PillNavProps {
 const GREEN = "#043927";
 const GOLD = "#C9A45C";
 const WHITE = "#FFFFFF";
-
 const LOGO_SRC = "/images/logo.webp";
+
+function subscribeCustomerAuth(callback: () => void) {
+  window.addEventListener(CUSTOMER_AUTH_EVENT, callback);
+  window.addEventListener("storage", callback);
+  return () => {
+    window.removeEventListener(CUSTOMER_AUTH_EVENT, callback);
+    window.removeEventListener("storage", callback);
+  };
+}
+
+function getCustomerRawSnapshot(): string | null {
+  try {
+    return window.localStorage.getItem(CUSTOMER_USER_KEY);
+  } catch {
+    return null;
+  }
+}
 
 const PillNav: React.FC<PillNavProps> = ({
   items = [],
@@ -43,37 +79,82 @@ const PillNav: React.FC<PillNavProps> = ({
   onMobileMenuClick,
   initialLoadAnimation = true,
 }) => {
-  const pathname = usePathname();
+  const pathname = usePathname() || activeHref || "/";
 
-  const [isMobileMenuOpen, setIsMobileMenuOpen] =
-    useState(false);
-
-  const [openDropdown, setOpenDropdown] =
-    useState<string | null>(null);
+  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+  const [openDropdown, setOpenDropdown] = useState<string | null>(null);
+  const [accountMenuOpen, setAccountMenuOpen] = useState(false);
+  const [scrolled, setScrolled] = useState(false);
 
   const navRef = useRef<HTMLElement | null>(null);
-  const logoRef =
-    useRef<HTMLAnchorElement | null>(null);
+  const logoRef = useRef<HTMLAnchorElement | null>(null);
+  const logoImgRef = useRef<HTMLImageElement | null>(null);
+  const navItemsRef = useRef<HTMLDivElement | null>(null);
+  const logoTweenRef = useRef<gsap.core.Tween | null>(null);
 
-  const logoImgRef =
-    useRef<HTMLImageElement | null>(null);
+  const customerRaw = useSyncExternalStore(
+    subscribeCustomerAuth,
+    getCustomerRawSnapshot,
+    () => null
+  );
 
-  const navItemsRef =
-    useRef<HTMLDivElement | null>(null);
+  let customer: CustomerProfile | null = null;
+  if (customerRaw) {
+    try {
+      customer = JSON.parse(customerRaw) as CustomerProfile;
+    } catch {
+      customer = null;
+    }
+  }
+  const customerFirstName =
+    customer?.full_name?.trim().split(/\s+/)[0] || "";
 
-  const mobileMenuRef =
-    useRef<HTMLDivElement | null>(null);
+  // Scroll glassmorphism & compact header state
+  useEffect(() => {
+    const handleScroll = () => {
+      setScrolled(window.scrollY > 24);
+    };
+    handleScroll();
+    window.addEventListener("scroll", handleScroll, { passive: true });
+    return () => window.removeEventListener("scroll", handleScroll);
+  }, []);
 
-  const hamburgerRef =
-    useRef<HTMLButtonElement | null>(null);
+  // Close open menus on outside click or Escape
+  useEffect(() => {
+    const handleClickOutside = (event: MouseEvent) => {
+      if (navRef.current && !navRef.current.contains(event.target as Node)) {
+        setOpenDropdown(null);
+        setAccountMenuOpen(false);
+        setIsMobileMenuOpen(false);
+      }
+    };
+    const handleEscape = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        setOpenDropdown(null);
+        setAccountMenuOpen(false);
+        setIsMobileMenuOpen(false);
+      }
+    };
 
-  const logoTweenRef =
-    useRef<gsap.core.Tween | null>(null);
+    document.addEventListener("mousedown", handleClickOutside);
+    document.addEventListener("keydown", handleEscape);
+    return () => {
+      document.removeEventListener("mousedown", handleClickOutside);
+      document.removeEventListener("keydown", handleEscape);
+    };
+  }, []);
 
-  // ============================================================
-  // INITIAL ANIMATION
-  // ============================================================
+  // Close menus on route change
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      setOpenDropdown(null);
+      setAccountMenuOpen(false);
+      setIsMobileMenuOpen(false);
+    }, 0);
+    return () => window.clearTimeout(timer);
+  }, [pathname]);
 
+  // Subtle initial entrance animation
   useEffect(() => {
     if (!initialLoadAnimation) return;
 
@@ -83,50 +164,26 @@ const PillNav: React.FC<PillNavProps> = ({
     if (logo) {
       gsap.fromTo(
         logo,
-        {
-          opacity: 0,
-          x: -20,
-        },
-        {
-          opacity: 1,
-          x: 0,
-          duration: 0.5,
-          ease,
-        }
+        { opacity: 0, x: -16 },
+        { opacity: 1, x: 0, duration: 0.45, ease }
       );
     }
 
     if (navItems) {
       gsap.fromTo(
         navItems,
-        {
-          opacity: 0,
-          y: -10,
-        },
-        {
-          opacity: 1,
-          y: 0,
-          duration: 0.5,
-          delay: 0.1,
-          ease,
-        }
+        { opacity: 0, y: -8 },
+        { opacity: 1, y: 0, duration: 0.45, delay: 0.08, ease }
       );
     }
   }, [ease, initialLoadAnimation]);
 
-  // ============================================================
-  // LOGO ANIMATION
-  // ============================================================
-
   const handleLogoEnter = () => {
     const img = logoImgRef.current;
-
     if (!img) return;
-
     logoTweenRef.current?.kill();
-
     logoTweenRef.current = gsap.to(img, {
-      scale: 1.06,
+      scale: 1.05,
       duration: 0.25,
       ease,
       overwrite: "auto",
@@ -135,11 +192,8 @@ const PillNav: React.FC<PillNavProps> = ({
 
   const handleLogoLeave = () => {
     const img = logoImgRef.current;
-
     if (!img) return;
-
     logoTweenRef.current?.kill();
-
     logoTweenRef.current = gsap.to(img, {
       scale: 1,
       duration: 0.25,
@@ -148,13 +202,8 @@ const PillNav: React.FC<PillNavProps> = ({
     });
   };
 
-  // ============================================================
-  // LINK HELPERS
-  // ============================================================
-
   const isExternalLink = (href: string) => {
     if (!href) return false;
-
     return (
       href.startsWith("http://") ||
       href.startsWith("https://") ||
@@ -165,299 +214,113 @@ const PillNav: React.FC<PillNavProps> = ({
     );
   };
 
-  const isNextLink = (href?: string) => {
-    return Boolean(
-      href && !isExternalLink(href)
-    );
-  };
-
-  const homeHref =
-    items?.[0]?.href || "/";
-
-  // ============================================================
-  // ACTIVE PAGE HELPERS
-  // ============================================================
+  const isNextLink = (href?: string) => Boolean(href && !isExternalLink(href));
+  const homeHref = items?.[0]?.href || "/";
 
   const normalizePath = (path: string) => {
     if (!path) return "/";
-
-    const cleanPath = path
-      .split("?")[0]
-      .split("#")[0];
-
+    const cleanPath = path.split("?")[0].split("#")[0];
     if (cleanPath.length > 1) {
       return cleanPath.replace(/\/+$/, "");
     }
-
     return "/";
   };
 
   const isPathActive = (href: string) => {
-    if (!href || isExternalLink(href)) {
-      return false;
-    }
-
-    const currentPath =
-      normalizePath(pathname);
-
-    const targetPath =
-      normalizePath(href);
-
-    // Home should ONLY be active on "/"
-    if (targetPath === "/") {
-      return currentPath === "/";
-    }
-
-    // Exact match
-    if (currentPath === targetPath) {
-      return true;
-    }
-
-    // Nested pages
-    //
-    // Example:
-    // /projects
-    // /projects/dholera-metro-city
-    //
-    // PROJECTS remains active on both.
-    return currentPath.startsWith(
-      `${targetPath}/`
-    );
+    if (!href || isExternalLink(href)) return false;
+    const currentPath = normalizePath(pathname);
+    const targetPath = normalizePath(href);
+    if (targetPath === "/") return currentPath === "/";
+    if (currentPath === targetPath) return true;
+    return currentPath.startsWith(`${targetPath}/`);
   };
 
-  const isItemActive = (
-    item: PillNavItem
-  ) => {
-    // Direct item
-    if (isPathActive(item.href)) {
-      return true;
-    }
-
-    // Dropdown parent
-    //
-    // Example:
-    // DHOLERA SIR
-    // ├── /dholera-sir
-    // ├── /dholera-sir/connectivity
-    // └── /dholera-sir/infrastructure
-    //
-    // Parent stays active when child is active.
+  const isItemActive = (item: PillNavItem) => {
+    if (isPathActive(item.href)) return true;
     if (item.children?.length) {
-      return item.children.some(
-        (child) =>
-          isPathActive(child.href)
-      );
+      return item.children.some((child) => isPathActive(child.href));
     }
-
     return false;
   };
 
-  // ============================================================
-  // DROPDOWN
-  // ============================================================
-
-  const toggleDropdown = (
-    label: string
-  ) => {
-    setOpenDropdown((current) =>
-      current === label
-        ? null
-        : label
-    );
+  const toggleDropdown = (label: string) => {
+    setAccountMenuOpen(false);
+    setOpenDropdown((current) => (current === label ? null : label));
   };
 
-  // ============================================================
-  // MOBILE MENU
-  // ============================================================
-
-  const closeMobileMenu = () => {
+  const closeAllMenus = () => {
     setIsMobileMenuOpen(false);
     setOpenDropdown(null);
-
-    const menu =
-      mobileMenuRef.current;
-
-    if (menu) {
-      gsap.to(menu, {
-        opacity: 0,
-        y: -8,
-        duration: 0.2,
-        ease,
-        onComplete: () => {
-          gsap.set(menu, {
-            visibility: "hidden",
-          });
-        },
-      });
-    }
-
-    const hamburger =
-      hamburgerRef.current;
-
-    if (hamburger) {
-      const lines =
-        hamburger.querySelectorAll<HTMLElement>(
-          ".hamburger-line"
-        );
-
-      if (lines.length >= 2) {
-        gsap.to(lines[0], {
-          rotation: 0,
-          y: 0,
-          duration: 0.2,
-          ease,
-        });
-
-        gsap.to(lines[1], {
-          rotation: 0,
-          y: 0,
-          duration: 0.2,
-          ease,
-        });
-      }
-    }
+    setAccountMenuOpen(false);
   };
 
   const toggleMobileMenu = () => {
-    const nextState =
-      !isMobileMenuOpen;
-
-    setIsMobileMenuOpen(
-      nextState
-    );
-
-    const menu =
-      mobileMenuRef.current;
-
-    const hamburger =
-      hamburgerRef.current;
-
-    if (nextState) {
-      if (menu) {
-        gsap.set(menu, {
-          visibility: "visible",
-        });
-
-        gsap.fromTo(
-          menu,
-          {
-            opacity: 0,
-            y: -8,
-          },
-          {
-            opacity: 1,
-            y: 0,
-            duration: 0.25,
-            ease,
-          }
-        );
-      }
-
-      if (hamburger) {
-        const lines =
-          hamburger.querySelectorAll<HTMLElement>(
-            ".hamburger-line"
-          );
-
-        if (lines.length >= 2) {
-          gsap.to(lines[0], {
-            rotation: 45,
-            y: 4,
-            duration: 0.2,
-            ease,
-          });
-
-          gsap.to(lines[1], {
-            rotation: -45,
-            y: -4,
-            duration: 0.2,
-            ease,
-          });
-        }
-      }
-    } else {
-      closeMobileMenu();
-    }
-
+    setIsMobileMenuOpen((prev) => !prev);
     onMobileMenuClick?.();
   };
 
-  // ============================================================
-  // DESKTOP NAV ITEM
-  // ============================================================
+  // Do not render website navigation bar inside admin pages
+  if (pathname?.startsWith("/admin")) {
+    return null;
+  }
 
-  const renderDesktopItem = (
-    item: PillNavItem,
-    index: number
-  ) => {
-    const isActive =
-      isItemActive(item);
+  const renderDesktopItem = (item: PillNavItem, index: number) => {
+    const isActive = isItemActive(item);
+    const hasChildren = Boolean(item.children && item.children.length > 0);
+    const isOpen = openDropdown === item.label;
+    const isMultiColDropdown = (item.children?.length || 0) > 4;
 
-    const hasChildren =
-      Boolean(
-        item.children &&
-          item.children.length > 0
-      );
-
-    const linkClasses = `
-      group
+    const pillClasses = `
+      group/item
       relative
-      flex
-      h-[44px]
+      inline-flex
+      h-10
       items-center
-      gap-1.5
+      gap-1
+      whitespace-nowrap
       rounded-full
-      px-4
-      text-[13px]
+      px-2.5
+      2xl:px-3.5
+      text-[12px]
+      2xl:text-[13px]
       font-semibold
-      uppercase
-      tracking-[0.2px]
+      tracking-[0.02em]
       transition-all
       duration-200
-      hover:text-[#C9A45C]
       ${
         isActive
-          ? "text-[#C9A45C]"
-          : ""
+          ? "bg-[#C9A45C]/15 ring-1 ring-[#C9A45C]/45"
+          : "hover:bg-white/10"
       }
     `;
 
     const content = (
       <>
-        <span>
+        <span
+          className="transition-colors duration-200 group-hover/item:text-[var(--nav-hover-color)]"
+          style={{
+            color: isActive ? hoveredPillTextColor : pillTextColor,
+          }}
+        >
           {item.label}
         </span>
 
         {hasChildren && (
-          <svg
-            width="12"
-            height="12"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2"
-            className="
-              transition-transform
-              duration-200
-              group-hover:rotate-180
-            "
-          >
-            <path d="m6 9 6 6 6-6" />
-          </svg>
+          <ChevronDown
+            size={13}
+            className={`transition-transform duration-200 ${
+              isOpen ? "rotate-180" : "group-hover:rotate-180"
+            }`}
+            style={{
+              color: isActive ? hoveredPillTextColor : pillTextColor,
+            }}
+          />
         )}
 
         {isActive && (
           <span
-            className="
-              absolute
-              bottom-[5px]
-              left-1/2
-              h-[3px]
-              w-3
-              -translate-x-1/2
-              rounded-full
-              bg-[#C9A45C]
-            "
+            aria-hidden="true"
+            className="absolute bottom-1 left-1/2 h-[2.5px] w-4 -translate-x-1/2 rounded-full bg-[#C9A45C]"
           />
         )}
       </>
@@ -467,131 +330,126 @@ const PillNav: React.FC<PillNavProps> = ({
       <li
         key={`${item.label}-${index}`}
         className="group relative"
+        onMouseEnter={() => {
+          if (hasChildren) {
+            setOpenDropdown(item.label);
+          }
+        }}
+        onMouseLeave={() => {
+          if (hasChildren) {
+            setOpenDropdown((curr) => (curr === item.label ? null : curr));
+          }
+        }}
       >
         {hasChildren ? (
           <>
             <button
               type="button"
-              className={linkClasses}
+              className={pillClasses}
               style={{
-                color:
-                  isActive
-                    ? GOLD
-                    : pillTextColor,
+                background: isActive ? undefined : pillColor,
               }}
-              onClick={() =>
-                toggleDropdown(
-                  item.label
-                )
-              }
-              aria-expanded={
-                openDropdown ===
-                item.label
-              }
+              onClick={() => toggleDropdown(item.label)}
+              aria-expanded={isOpen}
+              aria-label={item.ariaLabel || item.label}
             >
               {content}
             </button>
 
-            {/* DROPDOWN */}
-
+            {/* Desktop Dropdown / Mega Menu */}
             <div
-              className="
-                invisible
+              className={`
                 absolute
                 left-1/2
-                top-[48px]
+                top-[44px]
                 z-[1100]
-                w-[250px]
                 -translate-x-1/2
-                translate-y-2
-                rounded-2xl
-                border
-                border-white/10
-                bg-[#043927]
-                p-2
-                opacity-0
-                shadow-[0_15px_40px_rgba(0,0,0,0.25)]
+                pt-2
                 transition-all
                 duration-200
-                group-hover:visible
-                group-hover:translate-y-0
-                group-hover:opacity-100
-              "
-            >
-              <div className="mb-1 px-3 py-2">
-                <span
-                  className="
-                    text-[10px]
-                    font-bold
-                    uppercase
-                    tracking-[1.5px]
-                    text-[#C9A45C]
-                  "
-                >
-                  {item.label}
-                </span>
-              </div>
-
-              {item.children?.map(
-                (child) => {
-                  const childActive =
-                    isPathActive(
-                      child.href
-                    );
-
-                  return (
-                    <Link
-                      key={
-                        child.href
-                      }
-                      href={
-                        child.href
-                      }
-                      aria-label={
-                        child.ariaLabel ||
-                        child.label
-                      }
-                      className={`
-                        flex
-                        items-center
-                        rounded-xl
-                        px-3
-                        py-2.5
-                        text-[12px]
-                        font-medium
-                        transition-all
-                        duration-150
-                        ${
-                          childActive
-                            ? "bg-[#C9A45C] text-white"
-                            : "text-white hover:bg-[#C9A45C] hover:text-white"
-                        }
-                      `}
-                    >
-                      {child.label}
-                    </Link>
-                  );
+                ${
+                  isOpen
+                    ? "visible translate-y-0 opacity-100"
+                    : "invisible translate-y-2 opacity-0 pointer-events-none"
                 }
-              )}
+                ${isMultiColDropdown ? "w-[470px]" : "w-[235px]"}
+              `}
+            >
+              <div className="overflow-hidden rounded-2xl border border-[#C9A45C]/30 bg-[#032d1e]/98 p-2.5 shadow-[0_20px_50px_rgba(0,0,0,0.38)] backdrop-blur-xl">
+                <div className="mb-2 flex items-center justify-between border-b border-white/10 px-3 pb-2 pt-1">
+                  <span className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#C9A45C]">
+                    {item.label}
+                  </span>
+                  {item.href && (
+                    <Link
+                      href={item.href}
+                      onClick={() => setOpenDropdown(null)}
+                      className="inline-flex items-center gap-1 text-[11px] font-semibold text-white/80 transition hover:text-[#C9A45C]"
+                    >
+                      Overview
+                      <ArrowRight size={11} />
+                    </Link>
+                  )}
+                </div>
+
+                <div
+                  className={
+                    isMultiColDropdown
+                      ? "grid grid-cols-2 gap-1"
+                      : "flex flex-col gap-1"
+                  }
+                >
+                  {item.children?.map((child) => {
+                    const childActive = isPathActive(child.href);
+                    return (
+                      <Link
+                        key={child.href}
+                        href={child.href}
+                        aria-label={child.ariaLabel || child.label}
+                        onClick={() => setOpenDropdown(null)}
+                        className={`
+                          group/sub
+                          flex
+                          items-center
+                          justify-between
+                          gap-2
+                          rounded-xl
+                          px-3
+                          py-2
+                          text-[12px]
+                          font-medium
+                          transition-all
+                          duration-150
+                          ${
+                            childActive
+                              ? "bg-[#C9A45C] font-semibold text-[#043927]"
+                              : "text-white/90 hover:bg-white/10 hover:text-[#fde047]"
+                          }
+                        `}
+                      >
+                        <span className="truncate">{child.label}</span>
+                        <ArrowRight
+                          size={12}
+                          className={`shrink-0 transition-transform duration-150 ${
+                            childActive
+                              ? "opacity-100"
+                              : "opacity-0 -translate-x-1 group-hover/sub:translate-x-0 group-hover/sub:opacity-80"
+                          }`}
+                        />
+                      </Link>
+                    );
+                  })}
+                </div>
+              </div>
             </div>
           </>
-        ) : isNextLink(
-            item.href
-          ) ? (
+        ) : isNextLink(item.href) ? (
           <Link
             href={item.href}
-            aria-label={
-              item.ariaLabel ||
-              item.label
-            }
-            className={linkClasses}
+            aria-label={item.ariaLabel || item.label}
+            className={pillClasses}
             style={{
-              color:
-                isActive
-                  ? GOLD
-                  : pillTextColor,
-              background:
-                pillColor,
+              background: isActive ? undefined : pillColor,
             }}
           >
             {content}
@@ -599,18 +457,10 @@ const PillNav: React.FC<PillNavProps> = ({
         ) : (
           <a
             href={item.href}
-            aria-label={
-              item.ariaLabel ||
-              item.label
-            }
-            className={linkClasses}
+            aria-label={item.ariaLabel || item.label}
+            className={pillClasses}
             style={{
-              color:
-                isActive
-                  ? GOLD
-                  : pillTextColor,
-              background:
-                pillColor,
+              background: isActive ? undefined : pillColor,
             }}
           >
             {content}
@@ -620,36 +470,19 @@ const PillNav: React.FC<PillNavProps> = ({
     );
   };
 
-  // ============================================================
-  // MOBILE NAV ITEM
-  // ============================================================
-
-  const renderMobileItem = (
-    item: PillNavItem
-  ) => {
-    const hasChildren =
-      Boolean(
-        item.children &&
-          item.children.length > 0
-      );
-
-    const isActive =
-      isItemActive(item);
+  const renderMobileItem = (item: PillNavItem) => {
+    const hasChildren = Boolean(item.children && item.children.length > 0);
+    const isActive = isItemActive(item);
 
     if (hasChildren) {
-      const isOpen =
-        openDropdown ===
-        item.label;
+      const isOpen = openDropdown === item.label;
 
       return (
         <li key={item.label}>
           <button
             type="button"
-            onClick={() =>
-              toggleDropdown(
-                item.label
-              )
-            }
+            onClick={() => toggleDropdown(item.label)}
+            aria-expanded={isOpen}
             className={`
               flex
               w-full
@@ -661,81 +494,61 @@ const PillNav: React.FC<PillNavProps> = ({
               text-left
               text-sm
               font-semibold
-              uppercase
               tracking-wide
               transition
               ${
                 isActive
-                  ? "bg-[#C9A45C] text-white"
-                  : "text-white hover:bg-[#C9A45C] hover:text-white"
+                  ? "bg-[#C9A45C]/20 text-[#fde047] ring-1 ring-[#C9A45C]/40"
+                  : "text-white hover:bg-white/10"
               }
             `}
           >
-            <span>
-              {item.label}
-            </span>
-
-            <svg
-              width="15"
-              height="15"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2"
-              className={`
-                transition-transform
-                duration-200
-                ${
-                  isOpen
-                    ? "rotate-180"
-                    : ""
-                }
-              `}
-            >
-              <path d="m6 9 6 6 6-6" />
-            </svg>
+            <span>{item.label}</span>
+            <ChevronDown
+              size={16}
+              className={`transition-transform duration-200 ${
+                isOpen ? "rotate-180 text-[#C9A45C]" : ""
+              }`}
+            />
           </button>
 
           {isOpen && (
-            <div className="ml-3 mt-1 border-l border-[#C9A45C]/40 pl-2">
-              {item.children?.map(
-                (child) => {
-                  const childActive =
-                    isPathActive(
-                      child.href
-                    );
-
-                  return (
-                    <Link
-                      key={
-                        child.href
-                      }
-                      href={
-                        child.href
-                      }
-                      className={`
-                        block
-                        rounded-lg
-                        px-4
-                        py-2.5
-                        text-xs
-                        font-medium
-                        transition
-                        ${
-                          childActive
-                            ? "bg-[#C9A45C] text-white"
-                            : "text-white/90 hover:bg-[#C9A45C] hover:text-white"
-                        }
-                      `}
-                      onClick={
-                        closeMobileMenu
-                      }
-                    >
-                      {child.label}
-                    </Link>
-                  );
-                }
+            <div className="ml-3 mt-1 space-y-1 border-l border-[#C9A45C]/40 pl-3">
+              {item.href && (
+                <Link
+                  href={item.href}
+                  onClick={closeAllMenus}
+                  className="block rounded-lg px-3 py-2 text-xs font-semibold text-[#C9A45C] hover:bg-white/10"
+                >
+                  {item.label} Overview →
+                </Link>
               )}
+              {item.children?.map((child) => {
+                const childActive = isPathActive(child.href);
+                return (
+                  <Link
+                    key={child.href}
+                    href={child.href}
+                    onClick={closeAllMenus}
+                    className={`
+                      block
+                      rounded-lg
+                      px-3
+                      py-2
+                      text-xs
+                      font-medium
+                      transition
+                      ${
+                        childActive
+                          ? "bg-[#C9A45C] font-semibold text-[#043927]"
+                          : "text-white/85 hover:bg-white/10 hover:text-white"
+                      }
+                    `}
+                  >
+                    {child.label}
+                  </Link>
+                );
+              })}
             </div>
           )}
         </li>
@@ -749,27 +562,22 @@ const PillNav: React.FC<PillNavProps> = ({
       py-3
       text-sm
       font-semibold
-      uppercase
       tracking-wide
       transition
       ${
         isActive
-          ? "bg-[#C9A45C] text-white"
-          : "text-white hover:bg-[#C9A45C] hover:text-white"
+          ? "bg-[#C9A45C] text-[#043927]"
+          : "text-white hover:bg-white/10"
       }
     `;
 
     return (
       <li key={item.href}>
-        {isNextLink(
-          item.href
-        ) ? (
+        {isNextLink(item.href) ? (
           <Link
             href={item.href}
             className={linkClass}
-            onClick={
-              closeMobileMenu
-            }
+            onClick={closeAllMenus}
           >
             {item.label}
           </Link>
@@ -777,9 +585,7 @@ const PillNav: React.FC<PillNavProps> = ({
           <a
             href={item.href}
             className={linkClass}
-            onClick={
-              closeMobileMenu
-            }
+            onClick={closeAllMenus}
           >
             {item.label}
           </a>
@@ -788,326 +594,284 @@ const PillNav: React.FC<PillNavProps> = ({
     );
   };
 
-  // ============================================================
-  // RENDER
-  // ============================================================
-
-  // Do not render website navigation bar inside admin pages
-  if (pathname?.startsWith("/admin")) {
-    return null;
-  }
-
   return (
     <header
       ref={navRef}
-      className={`
-        fixed
-        left-0
-        right-0
-        top-0
-        z-[1000]
-        w-full
-        ${className}
-      `}
+      style={
+        {
+          "--nav-hover-color": hoveredPillTextColor,
+        } as React.CSSProperties
+      }
+      className={`fixed left-0 right-0 top-0 z-[1000] w-full ${className}`}
     >
+      {/* Top Champagne-Gold Luxury Hairline */}
+      <div
+        aria-hidden="true"
+        className="h-[2px] w-full bg-gradient-to-r from-[#C9A45C]/30 via-[#fde047]/90 to-[#C9A45C]/30"
+      />
+
       <nav
         aria-label="Primary Navigation"
-        className="
-          w-full
-          border-b
-          border-white/10
-          shadow-[0_4px_20px_rgba(0,0,0,0.12)]
-        "
+        className={`w-full transition-all duration-300 ${
+          scrolled
+            ? "border-b border-[#C9A45C]/25 shadow-[0_12px_36px_rgba(0,0,0,0.28)] backdrop-blur-xl"
+            : "border-b border-white/10 shadow-[0_4px_20px_rgba(0,0,0,0.14)]"
+        }`}
         style={{
-          background:
-            baseColor,
+          background: scrolled ? "rgba(4, 57, 39, 0.92)" : baseColor,
         }}
       >
         <div
-          className="
-            mx-auto
-            flex
-            min-h-[82px]
-            w-full
-            max-w-[1600px]
-            items-center
-            px-4
-            sm:px-6
-            lg:px-8
-            xl:px-10
-          "
+          className={`mx-auto flex w-full max-w-[1640px] items-center justify-between gap-3 px-4 transition-all duration-300 sm:px-6 xl:px-8 ${
+            scrolled ? "min-h-[68px]" : "min-h-[78px]"
+          }`}
         >
           {/* ================================================== */}
           {/* LOGO */}
           {/* ================================================== */}
 
-          {isNextLink(
-            homeHref
-          ) ? (
+          {isNextLink(homeHref) ? (
             <Link
               href={homeHref}
-              aria-label="Home"
+              aria-label="HR Realty International Home"
               ref={logoRef}
-              onMouseEnter={
-                handleLogoEnter
-              }
-              onMouseLeave={
-                handleLogoLeave
-              }
-              className="
-                flex
-                h-[62px]
-                w-[190px]
-                shrink-0
-                items-center
-                justify-start
-                overflow-hidden
-                sm:h-[68px]
-                sm:w-[220px]
-                lg:w-[240px]
-              "
+              onMouseEnter={handleLogoEnter}
+              onMouseLeave={handleLogoLeave}
+              className="flex h-[54px] w-[170px] shrink-0 items-center justify-start overflow-hidden sm:h-[60px] sm:w-[195px] 2xl:w-[215px]"
             >
-              <img
-                ref={
-                  logoImgRef
-                }
+              <Image
+                ref={logoImgRef}
                 src={LOGO_SRC}
                 alt="HR Realty International"
+                width={215}
+                height={60}
+                priority
+                unoptimized
                 draggable={false}
-                className="
-                  block
-                  h-full
-                  w-full
-                  object-contain
-                  object-left
-                "
+                className="block h-full w-full object-contain object-left"
               />
             </Link>
           ) : (
             <a
               href={homeHref}
-              aria-label="Home"
+              aria-label="HR Realty International Home"
               ref={logoRef}
-              onMouseEnter={
-                handleLogoEnter
-              }
-              onMouseLeave={
-                handleLogoLeave
-              }
-              className="
-                flex
-                h-[62px]
-                w-[190px]
-                shrink-0
-                items-center
-                justify-start
-                overflow-hidden
-                sm:h-[68px]
-                sm:w-[220px]
-                lg:w-[240px]
-              "
+              onMouseEnter={handleLogoEnter}
+              onMouseLeave={handleLogoLeave}
+              className="flex h-[54px] w-[170px] shrink-0 items-center justify-start overflow-hidden sm:h-[60px] sm:w-[195px] 2xl:w-[215px]"
             >
-              <img
-                ref={
-                  logoImgRef
-                }
+              <Image
+                ref={logoImgRef}
                 src={LOGO_SRC}
                 alt="HR Realty International"
+                width={215}
+                height={60}
+                priority
+                unoptimized
                 draggable={false}
-                className="
-                  block
-                  h-full
-                  w-full
-                  object-contain
-                  object-left
-                "
+                className="block h-full w-full object-contain object-left"
               />
             </a>
           )}
 
           {/* ================================================== */}
-          {/* DESKTOP NAV */}
+          {/* DESKTOP NAV LINKS */}
           {/* ================================================== */}
 
           <div
-            ref={
-              navItemsRef
-            }
-            className="
-              ml-auto
-              hidden
-              items-center
-              md:flex
-            "
+            ref={navItemsRef}
+            className="hidden min-w-0 flex-1 items-center justify-end gap-2 xl:flex 2xl:gap-3"
           >
             <ul
               role="menubar"
-              className="
-                m-0
-                flex
-                list-none
-                items-center
-                gap-0.5
-                p-0
-                lg:gap-1
-              "
+              className="m-0 flex list-none items-center gap-0.5 p-0 2xl:gap-1"
             >
-              {items.map(
-                renderDesktopItem
-              )}
-
-              {/* CTA */}
-
-              <li className="ml-2">
-                <Link
-                  href="/#contact"
-                  className="
-                    inline-flex
-                    h-[44px]
-                    items-center
-                    justify-center
-                    rounded-full
-                    bg-[#C9A45C]
-                    px-5
-                    text-[12px]
-                    font-bold
-                    uppercase
-                    tracking-[0.5px]
-                    text-white
-                    shadow-[0_5px_15px_rgba(201,164,92,0.25)]
-                    transition-all
-                    duration-200
-                    hover:-translate-y-0.5
-                    hover:shadow-[0_8px_20px_rgba(201,164,92,0.35)]
-                  "
-                >
-                  Book Your Site Visit
-                </Link>
-              </li>
+              {items.map(renderDesktopItem)}
             </ul>
+
+            <div className="ml-1 flex shrink-0 items-center gap-2 border-l border-white/15 pl-3">
+              {/* Primary Visit CTA */}
+              <Link
+                href="/#contact"
+                className="inline-flex h-10 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full bg-gradient-to-r from-[#C9A45C] to-[#dfc07a] px-4 text-[12px] font-bold tracking-wide text-[#043927] shadow-[0_6px_18px_rgba(201,164,92,0.3)] transition-all duration-200 hover:-translate-y-0.5 hover:brightness-105"
+              >
+                <MapPin size={13} />
+                <span>Book Site Visit</span>
+              </Link>
+
+              {/* Customer Account Pill */}
+              {customer ? (
+                <div className="relative">
+                  <button
+                    type="button"
+                    onClick={() => setAccountMenuOpen((p) => !p)}
+                    aria-expanded={accountMenuOpen}
+                    className="inline-flex h-10 items-center gap-1.5 whitespace-nowrap rounded-full border border-[#C9A45C]/65 bg-white/10 px-3.5 text-[12px] font-semibold text-white transition hover:border-white hover:bg-white hover:text-[#043927]"
+                  >
+                    <User className="h-3.5 w-3.5 text-[#C9A45C]" />
+                    <span className="max-w-[88px] truncate">
+                      {customerFirstName || "Profile"}
+                    </span>
+                    <ChevronDown
+                      size={12}
+                      className={`transition-transform ${
+                        accountMenuOpen ? "rotate-180" : ""
+                      }`}
+                    />
+                  </button>
+
+                  {accountMenuOpen && (
+                    <div className="absolute right-0 top-12 z-[1100] w-52 overflow-hidden rounded-2xl border border-[#C9A45C]/30 bg-[#032d1e]/98 p-2 shadow-2xl backdrop-blur-xl">
+                      <div className="border-b border-white/10 px-3 py-2">
+                        <p className="truncate text-xs font-bold text-white">
+                          {customer.full_name}
+                        </p>
+                        <p className="truncate text-[11px] text-white/60">
+                          {customer.email}
+                        </p>
+                      </div>
+                      <Link
+                        href="/profile"
+                        onClick={() => setAccountMenuOpen(false)}
+                        className="mt-1 flex items-center gap-2 rounded-xl px-3 py-2 text-xs font-medium text-white transition hover:bg-white/10 hover:text-[#fde047]"
+                      >
+                        <User size={14} className="text-[#C9A45C]" />
+                        My Profile
+                      </Link>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          removeCustomerSession();
+                          setAccountMenuOpen(false);
+                        }}
+                        className="flex w-full items-center gap-2 rounded-xl px-3 py-2 text-left text-xs font-medium text-rose-300 transition hover:bg-rose-500/15"
+                      >
+                        <LogOut size={14} />
+                        Sign Out
+                      </button>
+                    </div>
+                  )}
+                </div>
+              ) : (
+                <Link
+                  href="/login"
+                  className="inline-flex h-10 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border border-white/30 px-3.5 text-[12px] font-semibold text-white transition-all duration-200 hover:border-[#C9A45C] hover:bg-[#C9A45C] hover:text-[#043927]"
+                >
+                  <User className="h-3.5 w-3.5" />
+                  <span>Login</span>
+                </Link>
+              )}
+            </div>
           </div>
 
           {/* ================================================== */}
-          {/* MOBILE BUTTON */}
+          {/* MOBILE & TABLET RIGHT ACTIONS + HAMBURGER */}
           {/* ================================================== */}
 
-          <button
-            ref={
-              hamburgerRef
-            }
-            type="button"
-            onClick={
-              toggleMobileMenu
-            }
-            aria-label="Toggle navigation menu"
-            aria-expanded={
-              isMobileMenuOpen
-            }
-            className="
-              ml-auto
-              flex
-              h-[44px]
-              w-[44px]
-              flex-col
-              items-center
-              justify-center
-              gap-1.5
-              rounded-full
-              border
-              border-[#C9A45C]
-              bg-[#C9A45C]
-              md:hidden
-            "
-          >
-            <span
-              className="
-                hamburger-line
-                block
-                h-[2px]
-                w-5
-                rounded-full
-                bg-white
-              "
-            />
+          <div className="ml-auto flex items-center gap-2 xl:hidden">
+            <Link
+              href={customer ? "/profile" : "/login"}
+              onClick={closeAllMenus}
+              className="inline-flex h-10 items-center gap-1.5 rounded-full border border-[#C9A45C]/60 bg-white/10 px-3 text-xs font-semibold text-white transition hover:bg-[#C9A45C] hover:text-[#043927]"
+            >
+              <User className="h-3.5 w-3.5 text-[#C9A45C]" />
+              <span className="max-w-[76px] truncate">
+                {customer ? customerFirstName || "Profile" : "Login"}
+              </span>
+            </Link>
 
-            <span
-              className="
-                hamburger-line
-                block
-                h-[2px]
-                w-5
-                rounded-full
-                bg-white
-              "
-            />
-          </button>
+            <button
+              type="button"
+              onClick={toggleMobileMenu}
+              aria-label="Toggle navigation menu"
+              aria-expanded={isMobileMenuOpen}
+              className="flex h-10 w-10 flex-col items-center justify-center gap-1.5 rounded-full border border-[#C9A45C] bg-[#C9A45C] text-[#043927] shadow-sm transition active:scale-95"
+            >
+              <span
+                className={`block h-[2px] w-5 rounded-full bg-[#043927] transition-transform duration-200 ${
+                  isMobileMenuOpen ? "translate-y-[4px] rotate-45" : ""
+                }`}
+              />
+              <span
+                className={`block h-[2px] w-5 rounded-full bg-[#043927] transition-transform duration-200 ${
+                  isMobileMenuOpen ? "-translate-y-[4px] -rotate-45" : ""
+                }`}
+              />
+            </button>
+          </div>
         </div>
       </nav>
 
       {/* ==================================================== */}
-      {/* MOBILE MENU */}
+      {/* MOBILE & TABLET DRAWER + BACKDROP */}
       {/* ==================================================== */}
 
-      <div
-        ref={
-          mobileMenuRef
-        }
-        className="
-          absolute
-          left-3
-          right-3
-          top-[90px]
-          invisible
-          overflow-hidden
-          rounded-2xl
-          border
-          border-white/10
-          bg-[#043927]
-          p-2
-          opacity-0
-          shadow-[0_15px_40px_rgba(0,0,0,0.25)]
-          md:hidden
-        "
-      >
-        <ul
-          className="
-            m-0
-            flex
-            list-none
-            flex-col
-            gap-1
-            p-0
-          "
-        >
-          {items.map(
-            renderMobileItem
-          )}
+      {isMobileMenuOpen && (
+        <>
+          <div
+            aria-hidden="true"
+            onClick={closeAllMenus}
+            className="fixed inset-x-0 bottom-0 top-[70px] z-[998] bg-black/45 backdrop-blur-xs xl:hidden"
+          />
+          <div className="relative z-[999] mx-3 mt-2 max-h-[calc(100vh-96px)] overflow-y-auto rounded-2xl border border-[#C9A45C]/30 bg-[#032d1e]/98 p-3 shadow-[0_20px_50px_rgba(0,0,0,0.45)] backdrop-blur-xl xl:hidden">
+            <ul className="m-0 flex list-none flex-col gap-1 p-0">
+              {items.map(renderMobileItem)}
 
-          <li className="mt-1">
-            <Link
-              href="/#contact"
-              className="
-                block
-                rounded-xl
-                bg-[#C9A45C]
-                px-4
-                py-3
-                text-center
-                text-sm
-                font-bold
-                uppercase
-                tracking-wide
-                text-white
-              "
-              onClick={
-                closeMobileMenu
-              }
-            >
-              Book Your Site Visit
-            </Link>
-          </li>
-        </ul>
-      </div>
+              <li className="mt-2 border-t border-white/10 pt-3">
+                <Link
+                  href="/#contact"
+                  onClick={closeAllMenus}
+                  className="flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#C9A45C] to-[#dfc07a] px-4 py-3 text-sm font-bold uppercase tracking-wide text-[#043927]"
+                >
+                  <MapPin size={16} />
+                  Book Your Site Visit
+                </Link>
+              </li>
+
+              {customer ? (
+                <li className="mt-1.5 grid grid-cols-2 gap-2">
+                  <Link
+                    href="/profile"
+                    onClick={closeAllMenus}
+                    className="flex items-center justify-center gap-1.5 rounded-xl border border-[#C9A45C]/60 bg-white/10 px-3 py-2.5 text-xs font-semibold text-white"
+                  >
+                    <User size={14} className="text-[#C9A45C]" />
+                    My Profile
+                  </Link>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      removeCustomerSession();
+                      closeAllMenus();
+                    }}
+                    className="flex items-center justify-center gap-1.5 rounded-xl border border-rose-400/40 bg-rose-500/10 px-3 py-2.5 text-xs font-semibold text-rose-200"
+                  >
+                    <LogOut size={14} />
+                    Sign Out
+                  </button>
+                </li>
+              ) : (
+                <li className="mt-1.5 grid grid-cols-2 gap-2">
+                  <Link
+                    href="/login"
+                    onClick={closeAllMenus}
+                    className="rounded-xl border border-white/25 px-3 py-2.5 text-center text-xs font-semibold text-white"
+                  >
+                    Customer Login
+                  </Link>
+                  <Link
+                    href="/register"
+                    onClick={closeAllMenus}
+                    className="rounded-xl border border-[#C9A45C] px-3 py-2.5 text-center text-xs font-semibold text-[#C9A45C]"
+                  >
+                    Create Account
+                  </Link>
+                </li>
+              )}
+            </ul>
+          </div>
+        </>
+      )}
     </header>
   );
 };

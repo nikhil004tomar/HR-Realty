@@ -46,6 +46,28 @@ class Settings(BaseSettings):
     JWT_EXPIRE_MINUTES: int = 1440
 
     # ========================================================
+    # CUSTOMER AUTH / OTP / EMAIL (OPTIONAL SMTP)
+    # ========================================================
+
+    OTP_EXPIRE_MINUTES: int = 10
+
+    OTP_RESEND_COOLDOWN_SECONDS: int = 30
+
+    OTP_DEV_FALLBACK: bool = True
+
+    SMTP_HOST: str = ""
+
+    SMTP_PORT: int = 587
+
+    SMTP_USER: str = ""
+
+    SMTP_PASSWORD: str = ""
+
+    SMTP_FROM_EMAIL: str = ""
+
+    SMTP_USE_TLS: bool = True
+
+    # ========================================================
     # PYDANTIC SETTINGS
     # ========================================================
 

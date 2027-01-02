@@ -1226,3 +1226,158 @@ class SellProperty(Base):
         onupdate=datetime.utcnow,
         nullable=False,
     )
+
+
+# ============================================================
+# CUSTOMER
+# ============================================================
+
+class Customer(Base):
+    __tablename__ = "customers"
+
+    id: Mapped[int] = mapped_column(
+        Integer,
+        primary_key=True,
+        autoincrement=True,
+    )
+
+    full_name: Mapped[str] = mapped_column(
+        String(150),
+        nullable=False,
+    )
+
+    email: Mapped[str] = mapped_column(
+        String(255),
+        unique=True,
+        index=True,
+        nullable=False,
+    )
+
+    phone: Mapped[str | None] = mapped_column(
+        String(30),
+        unique=True,
+        index=True,
+        nullable=True,
+    )
+
+    password_hash: Mapped[str] = mapped_column(
+        String(255),
+        nullable=False,
+    )
+
+    city: Mapped[str | None] = mapped_column(
+        String(120),
+        nullable=True,
+    )
+
+    preferred_interest: Mapped[str | None] = mapped_column(
+        String(120),
+        nullable=True,
+    )
+
+    budget_range: Mapped[str | None] = mapped_column(
+        String(120),
+        nullable=True,
+    )
+
+    is_verified: Mapped[bool] = mapped_column(
+        Boolean,
+        default=False,
+        nullable=False,
+    )
+
+    is_active: Mapped[bool] = mapped_column(
+        Boolean,
+        default=True,
+        nullable=False,
+    )
+
+    last_login_at: Mapped[datetime | None] = mapped_column(
+        DateTime,
+        nullable=True,
+    )
+
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime,
+        default=datetime.utcnow,
+        nullable=False,
+    )
+
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime,
+        default=datetime.utcnow,
+        onupdate=datetime.utcnow,
+        nullable=False,
+    )
+
+    otps: Mapped[list["CustomerOTP"]] = relationship(
+        back_populates="customer",
+        cascade="all, delete-orphan",
+    )
+
+
+# ============================================================
+# CUSTOMER OTP
+# ============================================================
+
+class CustomerOTP(Base):
+    __tablename__ = "customer_otps"
+
+    id: Mapped[int] = mapped_column(
+        Integer,
+        primary_key=True,
+        autoincrement=True,
+    )
+
+    customer_id: Mapped[int | None] = mapped_column(
+        ForeignKey(
+            "customers.id",
+            ondelete="CASCADE",
+        ),
+        index=True,
+        nullable=True,
+    )
+
+    identifier: Mapped[str] = mapped_column(
+        String(255),
+        index=True,
+        nullable=False,
+    )
+
+    purpose: Mapped[str] = mapped_column(
+        String(40),
+        index=True,
+        nullable=False,
+    )
+
+    otp_hash: Mapped[str] = mapped_column(
+        String(255),
+        nullable=False,
+    )
+
+    attempts: Mapped[int] = mapped_column(
+        Integer,
+        default=0,
+        nullable=False,
+    )
+
+    is_used: Mapped[bool] = mapped_column(
+        Boolean,
+        default=False,
+        nullable=False,
+    )
+
+    expires_at: Mapped[datetime] = mapped_column(
+        DateTime,
+        nullable=False,
+    )
+
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime,
+        default=datetime.utcnow,
+        nullable=False,
+    )
+
+    customer: Mapped["Customer | None"] = relationship(
+        back_populates="otps",
+    )

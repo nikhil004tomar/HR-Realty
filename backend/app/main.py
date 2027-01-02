@@ -20,6 +20,7 @@ from .routes.channel_partners import (
     router as channel_partner_router,
 )
 from .routes.auth import router as auth_router
+from .routes.customer_auth import router as customer_auth_router
 from .routes import testimonials
 from .routes.maps import router as maps_router
 from .routes.projects import router as project_router
@@ -45,6 +46,9 @@ from .routes.sell_properties import (
 # before Base.metadata.create_all() runs.
 
 from .models import (
+    Admin,
+    Customer,
+    CustomerOTP,
     Project,
     ProjectBrochure,
     ProjectDocument,
@@ -213,6 +217,10 @@ app.include_router(
 
 app.include_router(
     auth_router
+)
+
+app.include_router(
+    customer_auth_router
 )
 
 

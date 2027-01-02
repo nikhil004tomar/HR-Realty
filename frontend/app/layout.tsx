@@ -221,8 +221,12 @@ export default function RootLayout({
               href: "/",
             },
             {
-              label: "About-us",
+              label: "About Us",
               href: "/about",
+            },
+            {
+              label: "Projects",
+              href: "/projects",
             },
             {
               label: "Gallery",
@@ -279,15 +283,18 @@ export default function RootLayout({
               ],
             },
             {
-              label: "BECOME CHANNEL PARTNER",
+              label: "Channel Partner",
+              ariaLabel: "Become Channel Partner",
               href: "/channel-partner",
             },
             {
-              label: "Sell Your Property",
+              label: "Sell Property",
+              ariaLabel: "Sell Your Property",
               href: "/sell-your-property",
             },
             {
-              label: "Contact Us",
+              label: "Contact",
+              ariaLabel: "Contact Us",
               href: "/contact",
               children: [
                 {

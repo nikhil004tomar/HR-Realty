@@ -937,3 +937,86 @@ class SellPropertyResponse(BaseModel):
     created_at: datetime
 
     updated_at: datetime
+
+
+# ============================================================
+# CUSTOMER AUTHENTICATION
+# ============================================================
+
+class CustomerRegister(BaseModel):
+    full_name: str
+    email: str
+    phone: str | None = None
+    city: str | None = None
+    password: str
+
+
+class CustomerLogin(BaseModel):
+    identifier: str
+    password: str
+
+
+class CustomerOTPRequest(BaseModel):
+    identifier: str
+    purpose: Literal["register", "login", "reset_password", "verify_email"] = "login"
+
+
+class CustomerOTPVerify(BaseModel):
+    identifier: str
+    otp: str
+    purpose: Literal["register", "login", "verify_email"] = "register"
+
+
+class CustomerForgotPassword(BaseModel):
+    identifier: str
+
+
+class CustomerResetPassword(BaseModel):
+    identifier: str
+    otp: str
+    new_password: str
+
+
+class CustomerProfileUpdate(BaseModel):
+    full_name: str | None = None
+    phone: str | None = None
+    city: str | None = None
+    preferred_interest: str | None = None
+    budget_range: str | None = None
+
+
+class CustomerChangePassword(BaseModel):
+    current_password: str
+    new_password: str
+
+
+class CustomerResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    full_name: str
+    email: str
+    phone: str | None
+    city: str | None
+    preferred_interest: str | None
+    budget_range: str | None
+    is_verified: bool
+    is_active: bool
+    last_login_at: datetime | None
+    created_at: datetime
+    updated_at: datetime
+
+
+class CustomerTokenResponse(BaseModel):
+    access_token: str
+    token_type: str = "bearer"
+    customer: CustomerResponse
+
+
+class CustomerOTPDispatchResponse(BaseModel):
+    message: str
+    identifier: str
+    purpose: str
+    expires_in_minutes: int
+    delivery_channel: str
+    dev_otp: str | None = None
