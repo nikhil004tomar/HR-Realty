@@ -8,18 +8,29 @@ from datetime import datetime, timedelta, timezone
 from email.message import EmailMessage
 
 from fastapi import APIRouter, Depends, HTTPException, status
-from sqlalchemy import desc, or_, select
+from sqlalchemy import desc, func, or_, select
 from sqlalchemy.orm import Session
 
 from ..auth import (
     create_customer_access_token,
+    get_current_admin,
     get_current_customer,
     hash_password,
     verify_password,
 )
 from ..database import get_db, settings
-from ..models import Customer, CustomerOTP
+from ..models import (
+    Admin,
+    ChannelPartner,
+    Customer,
+    CustomerOTP,
+    Inquiry,
+    SellProperty,
+)
 from ..schemas import (
+    CustomerAdminDetailResponse,
+    CustomerAdminListItemResponse,
+    CustomerAdminUpdate,
     CustomerChangePassword,
     CustomerForgotPassword,
     CustomerLogin,
@@ -730,3 +741,220 @@ def change_customer_password(
     db.commit()
 
     return {"message": "Password updated successfully."}
+
+
+# ============================================================
+# ADMIN — CUSTOMER MATCHING HELPERS
+# ============================================================
+
+def _build_activity_filter(model, customer: Customer):
+    conditions = [func.lower(model.email) == customer.email.lower()]
+    if customer.phone:
+        conditions.append(model.phone == customer.phone)
+        digits = re.sub(r"\D", "", customer.phone)
+        if len(digits) >= 10:
+            conditions.append(model.phone.like(f"%{digits[-10:]}"))
+    return or_(*conditions)
+
+
+# ============================================================
+# ADMIN — LIST ALL CUSTOMERS WITH SUMMARY COUNTS
+# ============================================================
+
+@router.get(
+    "/admin/customers",
+    response_model=list[CustomerAdminListItemResponse],
+)
+def admin_list_customers(
+    db: Session = Depends(get_db),
+    current_admin: Admin = Depends(get_current_admin),
+):
+    customers = db.scalars(
+        select(Customer).order_by(desc(Customer.created_at))
+    ).all()
+
+    results: list[dict] = []
+    for cust in customers:
+        inquiry_count = db.scalar(
+            select(func.count(Inquiry.id)).where(
+                _build_activity_filter(Inquiry, cust)
+            )
+        ) or 0
+        sell_property_count = db.scalar(
+            select(func.count(SellProperty.id)).where(
+                _build_activity_filter(SellProperty, cust)
+            )
+        ) or 0
+        channel_partner_count = db.scalar(
+            select(func.count(ChannelPartner.id)).where(
+                _build_activity_filter(ChannelPartner, cust)
+            )
+        ) or 0
+        otp_count = db.scalar(
+            select(func.count(CustomerOTP.id)).where(
+                or_(
+                    CustomerOTP.customer_id == cust.id,
+                    func.lower(CustomerOTP.identifier) == cust.email.lower(),
+                )
+            )
+        ) or 0
+
+        item = CustomerResponse.model_validate(cust).model_dump()
+        item["inquiry_count"] = int(inquiry_count)
+        item["sell_property_count"] = int(sell_property_count)
+        item["channel_partner_count"] = int(channel_partner_count)
+        item["otp_count"] = int(otp_count)
+        results.append(item)
+
+    return results
+
+
+# ============================================================
+# ADMIN — GET FULL CUSTOMER 360 DETAILS
+# ============================================================
+
+@router.get(
+    "/admin/customers/{customer_id}",
+    response_model=CustomerAdminDetailResponse,
+)
+def admin_get_customer_detail(
+    customer_id: int,
+    db: Session = Depends(get_db),
+    current_admin: Admin = Depends(get_current_admin),
+):
+    customer = db.get(Customer, customer_id)
+    if not customer:
+        raise HTTPException(
+            status_code=404,
+            detail="Customer not found.",
+        )
+
+    inquiries = db.scalars(
+        select(Inquiry)
+        .where(_build_activity_filter(Inquiry, customer))
+        .order_by(desc(Inquiry.created_at))
+    ).all()
+
+    sell_properties = db.scalars(
+        select(SellProperty)
+        .where(_build_activity_filter(SellProperty, customer))
+        .order_by(desc(SellProperty.created_at))
+    ).all()
+
+    channel_partners = db.scalars(
+        select(ChannelPartner)
+        .where(_build_activity_filter(ChannelPartner, customer))
+        .order_by(desc(ChannelPartner.created_at))
+    ).all()
+
+    otp_logs = db.scalars(
+        select(CustomerOTP)
+        .where(
+            or_(
+                CustomerOTP.customer_id == customer.id,
+                func.lower(CustomerOTP.identifier) == customer.email.lower(),
+            )
+        )
+        .order_by(desc(CustomerOTP.created_at))
+        .limit(25)
+    ).all()
+
+    payload = CustomerResponse.model_validate(customer).model_dump()
+    payload["inquiries"] = inquiries
+    payload["sell_properties"] = sell_properties
+    payload["channel_partners"] = channel_partners
+    payload["otp_logs"] = otp_logs
+    return payload
+
+
+# ============================================================
+# ADMIN — UPDATE CUSTOMER STATUS / PROFILE
+# ============================================================
+
+@router.patch(
+    "/admin/customers/{customer_id}",
+    response_model=CustomerResponse,
+)
+def admin_update_customer(
+    customer_id: int,
+    payload: CustomerAdminUpdate,
+    db: Session = Depends(get_db),
+    current_admin: Admin = Depends(get_current_admin),
+):
+    customer = db.get(Customer, customer_id)
+    if not customer:
+        raise HTTPException(
+            status_code=404,
+            detail="Customer not found.",
+        )
+
+    if payload.full_name is not None:
+        clean_name = payload.full_name.strip()
+        if len(clean_name) < 2:
+            raise HTTPException(
+                status_code=400,
+                detail="Full name must be at least 2 characters.",
+            )
+        customer.full_name = clean_name
+
+    if payload.phone is not None:
+        clean_phone = _normalize_phone(payload.phone)
+        if clean_phone:
+            conflict = db.scalar(
+                select(Customer).where(
+                    Customer.phone == clean_phone,
+                    Customer.id != customer.id,
+                )
+            )
+            if conflict:
+                raise HTTPException(
+                    status_code=409,
+                    detail="Phone number is already used by another customer.",
+                )
+        customer.phone = clean_phone
+
+    if payload.city is not None:
+        customer.city = payload.city.strip() or None
+
+    if payload.preferred_interest is not None:
+        customer.preferred_interest = (
+            payload.preferred_interest.strip() or None
+        )
+
+    if payload.budget_range is not None:
+        customer.budget_range = payload.budget_range.strip() or None
+
+    if payload.is_verified is not None:
+        customer.is_verified = payload.is_verified
+
+    if payload.is_active is not None:
+        customer.is_active = payload.is_active
+
+    db.commit()
+    db.refresh(customer)
+    return customer
+
+
+# ============================================================
+# ADMIN — DELETE CUSTOMER
+# ============================================================
+
+@router.delete(
+    "/admin/customers/{customer_id}",
+    status_code=status.HTTP_204_NO_CONTENT,
+)
+def admin_delete_customer(
+    customer_id: int,
+    db: Session = Depends(get_db),
+    current_admin: Admin = Depends(get_current_admin),
+):
+    customer = db.get(Customer, customer_id)
+    if not customer:
+        raise HTTPException(
+            status_code=404,
+            detail="Customer not found.",
+        )
+
+    db.delete(customer)
+    db.commit()
+    return None

@@ -17,6 +17,7 @@ import {
   BriefcaseBusiness,
   Images,
   LandPlot,
+  UserCheck,
 } from "lucide-react";
 
 import {
@@ -75,6 +76,9 @@ export default function AdminDashboard() {
     useState(0);
 
   const [sellPropertyCount, setSellPropertyCount] =
+    useState(0);
+
+  const [customerCount, setCustomerCount] =
     useState(0);
 
   const [loading, setLoading] =
@@ -202,6 +206,28 @@ export default function AdminDashboard() {
           );
         } catch {
           setSellPropertyCount(0);
+        }
+
+        // ------------------------------------------------------
+        // CUSTOMERS
+        // ------------------------------------------------------
+
+        try {
+          const customers =
+            await apiRequest<{ id: number }[]>(
+              "/api/customer-auth/admin/customers",
+              {
+                authenticated: true,
+              }
+            );
+
+          setCustomerCount(
+            Array.isArray(customers)
+              ? customers.length
+              : 0
+          );
+        } catch {
+          setCustomerCount(0);
         }
 
       } catch (error) {
@@ -567,6 +593,46 @@ export default function AdminDashboard() {
           </button>
 
           {/* ================================================= */}
+          {/* CUSTOMERS */}
+          {/* ================================================= */}
+
+          <button
+            onClick={() =>
+              router.push(
+                "/admin/customers"
+              )
+            }
+            className="rounded-2xl bg-white p-6 text-left shadow-sm transition hover:-translate-y-1 hover:shadow-md"
+          >
+
+            <div className="flex items-center justify-between">
+
+              <div>
+
+                <p className="text-sm text-gray-500">
+                  Customers
+                </p>
+
+                <p className="mt-2 text-3xl font-bold text-gray-900">
+                  {customerCount}
+                </p>
+
+              </div>
+
+              <div className="rounded-xl bg-gray-100 p-3">
+
+                <UserCheck
+                  size={24}
+                  className="text-[#043927]"
+                />
+
+              </div>
+
+            </div>
+
+          </button>
+
+          {/* ================================================= */}
           {/* ACCOUNT */}
           {/* ================================================= */}
 
@@ -795,6 +861,26 @@ export default function AdminDashboard() {
               onClick={() =>
                 router.push(
                   "/admin/gallery"
+                )
+              }
+            />
+
+            {/* ================================================= */}
+            {/* CUSTOMERS */}
+            {/* ================================================= */}
+
+            <ManagementCard
+              icon={
+                <UserCheck
+                  size={25}
+                  className="text-[#043927]"
+                />
+              }
+              title="Customers"
+              description="View all registered customer profiles, OTP status, inquiries, and activity."
+              onClick={() =>
+                router.push(
+                  "/admin/customers"
                 )
               }
             />

@@ -1020,3 +1020,38 @@ class CustomerOTPDispatchResponse(BaseModel):
     expires_in_minutes: int
     delivery_channel: str
     dev_otp: str | None = None
+
+
+class CustomerAdminUpdate(BaseModel):
+    full_name: str | None = None
+    phone: str | None = None
+    city: str | None = None
+    preferred_interest: str | None = None
+    budget_range: str | None = None
+    is_verified: bool | None = None
+    is_active: bool | None = None
+
+
+class CustomerOtpLogResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    purpose: str
+    attempts: int
+    is_used: bool
+    expires_at: datetime
+    created_at: datetime
+
+
+class CustomerAdminListItemResponse(CustomerResponse):
+    inquiry_count: int = 0
+    sell_property_count: int = 0
+    channel_partner_count: int = 0
+    otp_count: int = 0
+
+
+class CustomerAdminDetailResponse(CustomerResponse):
+    inquiries: list[InquiryResponse] = []
+    sell_properties: list[SellPropertyResponse] = []
+    channel_partners: list[ChannelPartnerResponse] = []
+    otp_logs: list[CustomerOtpLogResponse] = []
