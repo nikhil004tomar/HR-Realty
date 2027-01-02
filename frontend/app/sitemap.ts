@@ -2,6 +2,8 @@ import type { MetadataRoute } from "next";
 import { getProjects } from "@/lib/projects";
 import { getAllConnectivity } from "@/lib/connectivity";
 
+export const dynamic = "force-dynamic";
+
 const BASE_URL = "https://www.thehrrealty.com";
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {

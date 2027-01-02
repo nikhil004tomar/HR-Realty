@@ -49,9 +49,12 @@ export default function RegisterClient() {
   const [infoMessage, setInfoMessage] = useState("");
 
   useEffect(() => {
-    if (getCustomerToken()) {
-      router.replace("/profile");
-    }
+    const timer = window.setTimeout(() => {
+      if (getCustomerToken()) {
+        router.replace("/profile");
+      }
+    }, 0);
+    return () => window.clearTimeout(timer);
   }, [router]);
 
   useEffect(() => {

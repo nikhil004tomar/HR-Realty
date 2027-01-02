@@ -1,11 +1,149 @@
 "use client";
 
+import { useEffect, useRef } from "react";
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
+import {
+  attachMagneticButton,
+  ensureGsapPlugins,
+  gsap,
+  prefersReducedMotion,
+} from "@/lib/gsap-interactions";
 
 export default function Hero() {
+  const sectionRef = useRef<HTMLElement>(null);
+  const bgWrapRef = useRef<HTMLDivElement>(null);
+  const primaryCtaRef = useRef<HTMLAnchorElement>(null);
+  const secondaryCtaRef = useRef<HTMLAnchorElement>(null);
+
+  useEffect(() => {
+    if (prefersReducedMotion()) return;
+    ensureGsapPlugins();
+
+    const cleanups: Array<() => void> = [];
+    if (primaryCtaRef.current) {
+      cleanups.push(attachMagneticButton(primaryCtaRef.current, 0.22));
+    }
+    if (secondaryCtaRef.current) {
+      cleanups.push(attachMagneticButton(secondaryCtaRef.current, 0.2));
+    }
+
+    const ctx = gsap.context(() => {
+      const tl = gsap.timeline({ defaults: { ease: "power3.out" } });
+
+      tl.from("[data-hero-badge]", {
+        y: -14,
+        opacity: 0,
+        duration: 0.55,
+        clearProps: "transform,opacity",
+      })
+        .from(
+          "[data-hero-line]",
+          {
+            y: 44,
+            opacity: 0,
+            duration: 0.72,
+            stagger: 0.1,
+            clearProps: "transform,opacity",
+          },
+          "-=0.25",
+        )
+        .from(
+          "[data-hero-accent]",
+          {
+            scaleX: 0,
+            transformOrigin: "left center",
+            opacity: 0,
+            duration: 0.5,
+            stagger: 0.08,
+            clearProps: "transform,opacity",
+          },
+          "-=0.4",
+        )
+        .from(
+          "[data-hero-copy]",
+          {
+            y: 22,
+            opacity: 0,
+            duration: 0.58,
+            stagger: 0.08,
+            clearProps: "transform,opacity",
+          },
+          "-=0.35",
+        )
+        .from(
+          "[data-hero-cta]",
+          {
+            y: 20,
+            opacity: 0,
+            duration: 0.52,
+            stagger: 0.1,
+            clearProps: "transform,opacity",
+          },
+          "-=0.32",
+        )
+        .from(
+          "[data-hero-stat]",
+          {
+            y: 18,
+            opacity: 0,
+            duration: 0.5,
+            stagger: 0.09,
+            clearProps: "transform,opacity",
+          },
+          "-=0.28",
+        )
+        .from(
+          "[data-hero-bottom]",
+          {
+            y: 16,
+            opacity: 0,
+            duration: 0.5,
+            clearProps: "transform,opacity",
+          },
+          "-=0.3",
+        );
+
+      const counters = gsap.utils.toArray<HTMLElement>("[data-hero-count]");
+      counters.forEach((el) => {
+        const target = Number(el.dataset.target || "0");
+        const suffix = el.dataset.suffix || "";
+        const state = { value: 0 };
+        gsap.to(state, {
+          value: target,
+          duration: 1.5,
+          delay: 0.35,
+          ease: "power2.out",
+          onUpdate: () => {
+            el.textContent = `${Math.round(state.value)}${suffix}`;
+          },
+        });
+      });
+
+      if (bgWrapRef.current && sectionRef.current) {
+        gsap.to(bgWrapRef.current, {
+          yPercent: 16,
+          scale: 1.07,
+          ease: "none",
+          scrollTrigger: {
+            trigger: sectionRef.current,
+            start: "top top",
+            end: "bottom top",
+            scrub: true,
+          },
+        });
+      }
+    }, sectionRef);
+
+    return () => {
+      ctx.revert();
+      cleanups.forEach((fn) => fn());
+    };
+  }, []);
+
   return (
     <section
+      ref={sectionRef}
       aria-labelledby="hero-heading"
       className="
         relative
@@ -25,7 +163,8 @@ export default function Hero() {
       ====================================================== */}
 
       <div
-        className="absolute inset-0 z-0 overflow-hidden"
+        ref={bgWrapRef}
+        className="absolute inset-0 z-0 overflow-hidden will-change-transform"
         aria-hidden="true"
       >
         <video
@@ -177,6 +316,7 @@ export default function Hero() {
           ================================================== */}
 
           <div
+            data-hero-badge
             className="
               mb-6
               inline-flex
@@ -266,15 +406,15 @@ export default function Hero() {
               md:text-[clamp(3.25rem,6vw,5.75rem)]
             "
           >
-            <span className="block text-white">
+            <span data-hero-line className="block text-white">
               Dholera SIR
             </span>
 
-            <span className="mt-2 block text-[#C9A45C]">
+            <span data-hero-line className="mt-2 block text-[#C9A45C]">
               Real Estate
             </span>
 
-            <span className="mt-2 block text-white">
+            <span data-hero-line className="mt-2 block text-white">
               &amp; Property Opportunities
             </span>
           </h1>
@@ -294,6 +434,7 @@ export default function Hero() {
             aria-hidden="true"
           >
             <span
+              data-hero-accent
               className="
                 h-[3px]
                 w-12
@@ -304,6 +445,7 @@ export default function Hero() {
             />
 
             <span
+              data-hero-accent
               className="
                 h-[3px]
                 w-7
@@ -314,6 +456,7 @@ export default function Hero() {
             />
 
             <span
+              data-hero-accent
               className="
                 h-[3px]
                 w-3
@@ -328,6 +471,7 @@ export default function Hero() {
           ================================================== */}
 
           <p
+            data-hero-copy
             className="
               mt-6
               max-w-2xl
@@ -350,6 +494,7 @@ export default function Hero() {
           ================================================== */}
 
           <p
+            data-hero-copy
             className="
               mt-4
               max-w-2xl
@@ -386,6 +531,8 @@ export default function Hero() {
             ============================================== */}
 
             <Link
+              ref={primaryCtaRef}
+              data-hero-cta
               href="/channel-partner"
               className="
                 group
@@ -449,6 +596,8 @@ export default function Hero() {
             ============================================== */}
 
             <Link
+              ref={secondaryCtaRef}
+              data-hero-cta
               href="/#contact"
               className="
                 inline-flex
@@ -502,8 +651,11 @@ export default function Hero() {
           >
             {/* PROJECTS */}
 
-            <div className="pr-2 sm:pr-3">
+            <div data-hero-stat className="pr-2 sm:pr-3">
               <p
+                data-hero-count
+                data-target="15"
+                data-suffix="+"
                 className="
                   text-xl
                   font-black
@@ -533,6 +685,7 @@ export default function Hero() {
             {/* EXPERIENCE */}
 
             <div
+              data-hero-stat
               className="
                 border-l
                 border-white/20
@@ -541,6 +694,9 @@ export default function Hero() {
               "
             >
               <p
+                data-hero-count
+                data-target="12"
+                data-suffix="+"
                 className="
                   text-xl
                   font-black
@@ -570,6 +726,7 @@ export default function Hero() {
             {/* CLIENTS */}
 
             <div
+              data-hero-stat
               className="
                 border-l
                 border-white/20
@@ -578,6 +735,9 @@ export default function Hero() {
               "
             >
               <p
+                data-hero-count
+                data-target="10"
+                data-suffix="K+"
                 className="
                   text-xl
                   font-black
@@ -612,6 +772,7 @@ export default function Hero() {
       ====================================================== */}
 
       <div
+        data-hero-bottom
         className="
           absolute
           bottom-0

@@ -92,11 +92,19 @@ export function removeCustomerSession(): void {
 async function parseApiResponse<T>(response: Response): Promise<T> {
   const data = await response.json().catch(() => null);
   if (!response.ok) {
-    const detail =
+    const rawDetail =
       (data && typeof data.detail === "string" && data.detail) ||
       (data && typeof data.message === "string" && data.message) ||
-      `Request failed (${response.status})`;
-    throw new Error(detail);
+      "";
+    if (
+      response.status === 404 &&
+      (!rawDetail || rawDetail === "Not Found")
+    ) {
+      throw new Error(
+        `Customer Auth service (/api/customer-auth/*) is not deployed yet on ${API_URL}. Please deploy/restart the backend server.`
+      );
+    }
+    throw new Error(rawDetail || `Request failed (${response.status})`);
   }
   return data as T;
 }

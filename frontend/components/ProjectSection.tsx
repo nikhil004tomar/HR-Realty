@@ -1,60 +1,179 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef } from "react";
+import {
+  attachTiltCard,
+  ensureGsapPlugins,
+  gsap,
+  prefersReducedMotion,
+} from "@/lib/gsap-interactions";
 
 const stats = [
   {
     number: "5,000+",
+    target: 5000,
+    suffix: "+",
+    padZero: false,
+    formatComma: true,
     label: "Residential Plots",
     short: "RESIDENTIAL",
   },
   {
     number: "350+",
+    target: 350,
+    suffix: "+",
+    padZero: false,
+    formatComma: false,
     label: "Commercial Plots",
     short: "COMMERCIAL",
   },
   {
     number: "07",
+    target: 7,
+    suffix: "",
+    padZero: true,
+    formatComma: false,
     label: "Prime Location Townships",
     short: "TOWNSHIPS",
   },
   {
     number: "1K+",
+    target: 1,
+    suffix: "K+",
+    padZero: false,
+    formatComma: false,
     label: "Acres Under Management",
     short: "LAND",
   },
 ];
 
 export default function ProjectSection() {
-  const sectionRef =
-    useRef<HTMLElement>(null);
-
-  const [visible, setVisible] =
-    useState(false);
+  const sectionRef = useRef<HTMLElement>(null);
 
   useEffect(() => {
-    const section =
-      sectionRef.current;
+    if (prefersReducedMotion()) return;
+    ensureGsapPlugins();
 
-    if (!section) return;
+    const cleanups: Array<() => void> = [];
+    const section = sectionRef.current;
+    if (section) {
+      const cards = section.querySelectorAll<HTMLElement>("[data-journey-stat]");
+      cards.forEach((card) => {
+        cleanups.push(attachTiltCard(card, 4.5));
+      });
+    }
 
-    const observer =
-      new IntersectionObserver(
-        ([entry]) => {
-          if (entry.isIntersecting) {
-            setVisible(true);
-            observer.disconnect();
-          }
+    const ctx = gsap.context(() => {
+      gsap.from("[data-journey-head]", {
+        y: 34,
+        opacity: 0,
+        duration: 0.78,
+        ease: "power3.out",
+        clearProps: "transform,opacity",
+        scrollTrigger: {
+          trigger: "[data-journey-head]",
+          start: "top 86%",
+          once: true,
         },
-        {
-          threshold: 0.2,
-        }
+      });
+
+      gsap.from("[data-journey-feature]", {
+        y: 38,
+        opacity: 0,
+        duration: 0.82,
+        ease: "power3.out",
+        clearProps: "transform,opacity",
+        scrollTrigger: {
+          trigger: "[data-journey-feature]",
+          start: "top 85%",
+          once: true,
+        },
+      });
+
+      const yearsEl = sectionRef.current?.querySelector<HTMLElement>(
+        "[data-journey-years]",
       );
+      if (yearsEl) {
+        const yearState = { value: 0 };
+        gsap.to(yearState, {
+          value: 8,
+          duration: 1.35,
+          ease: "power2.out",
+          scrollTrigger: {
+            trigger: "[data-journey-feature]",
+            start: "top 84%",
+            once: true,
+          },
+          onUpdate: () => {
+            yearsEl.textContent = String(Math.round(yearState.value)).padStart(
+              2,
+              "0",
+            );
+          },
+        });
+      }
 
-    observer.observe(section);
+      gsap.from("[data-journey-stat]", {
+        y: 30,
+        opacity: 0,
+        duration: 0.68,
+        stagger: 0.1,
+        ease: "power3.out",
+        clearProps: "transform,opacity",
+        scrollTrigger: {
+          trigger: "[data-journey-stats-grid]",
+          start: "top 85%",
+          once: true,
+        },
+      });
 
-    return () =>
-      observer.disconnect();
+      const counters = gsap.utils.toArray<HTMLElement>("[data-journey-count]");
+      counters.forEach((el) => {
+        const target = Number(el.dataset.target || "0");
+        const suffix = el.dataset.suffix || "";
+        const padZero = el.dataset.padZero === "true";
+        const formatComma = el.dataset.formatComma === "true";
+        const state = { value: 0 };
+
+        gsap.to(state, {
+          value: target,
+          duration: 1.45,
+          ease: "power2.out",
+          scrollTrigger: {
+            trigger: "[data-journey-stats-grid]",
+            start: "top 85%",
+            once: true,
+          },
+          onUpdate: () => {
+            const num = Math.round(state.value);
+            const formatted = formatComma
+              ? num.toLocaleString("en-US")
+              : padZero
+                ? String(num).padStart(2, "0")
+                : String(num);
+            el.textContent = `${formatted}${suffix}`;
+          },
+        });
+      });
+
+      gsap.from("[data-journey-bottom]", {
+        y: 20,
+        opacity: 0,
+        duration: 0.65,
+        ease: "power3.out",
+        clearProps: "transform,opacity",
+        scrollTrigger: {
+          trigger: "[data-journey-bottom]",
+          start: "top 92%",
+          once: true,
+        },
+      });
+    }, sectionRef);
+
+    return () => {
+      ctx.revert();
+      cleanups.forEach((fn) => fn());
+    };
   }, []);
 
   return (
@@ -145,16 +264,8 @@ export default function ProjectSection() {
         ================================================= */}
 
         <div
-          className={`
-            max-w-3xl
-            transition-all
-            duration-1000
-            ${
-              visible
-                ? "translate-y-0 opacity-100"
-                : "translate-y-8 opacity-0"
-            }
-          `}
+          data-journey-head
+          className="max-w-3xl"
         >
 
           {/* Label */}
@@ -240,21 +351,14 @@ export default function ProjectSection() {
         ================================================= */}
 
         <div
-          className={`
+          data-journey-feature
+          className="
             relative
             mt-14
             overflow-hidden
             rounded-3xl
             bg-[#043927]
-            transition-all
-            duration-1000
-            delay-200
-            ${
-              visible
-                ? "translate-y-0 opacity-100"
-                : "translate-y-10 opacity-0"
-            }
-          `}
+          "
         >
 
           {/* Decorative gold line */}
@@ -337,6 +441,7 @@ export default function ProjectSection() {
               <div className="mt-5">
 
                 <span
+                  data-journey-years
                   className="
                     block
                     text-7xl
@@ -461,6 +566,7 @@ export default function ProjectSection() {
         ================================================= */}
 
         <div
+          data-journey-stats-grid
           className="
             grid
             grid-cols-1
@@ -474,7 +580,8 @@ export default function ProjectSection() {
             (stat, index) => (
               <div
                 key={stat.label}
-                className={`
+                data-journey-stat
+                className="
                   group
                   relative
                   overflow-hidden
@@ -483,23 +590,12 @@ export default function ProjectSection() {
                   border-gray-200
                   bg-white
                   p-6
-                  transition-all
-                  duration-700
-                  hover:-translate-y-1
+                  transition-colors
+                  duration-300
                   hover:border-[#C9A45C]/50
                   hover:shadow-xl
                   sm:p-7
-                  ${
-                    visible
-                      ? "translate-y-0 opacity-100"
-                      : "translate-y-8 opacity-0"
-                  }
-                `}
-                style={{
-                  transitionDelay: `${
-                    400 + index * 100
-                  }ms`,
-                }}
+                "
               >
 
                 {/* Gold hover line */}
@@ -557,6 +653,11 @@ export default function ProjectSection() {
                 </div>
 
                 <h3
+                  data-journey-count
+                  data-target={stat.target}
+                  data-suffix={stat.suffix}
+                  data-pad-zero={stat.padZero}
+                  data-format-comma={stat.formatComma}
                   className="
                     mt-8
                     text-4xl
@@ -616,7 +717,8 @@ export default function ProjectSection() {
         ================================================= */}
 
         <div
-          className={`
+          data-journey-bottom
+          className="
             mt-12
             flex
             flex-col
@@ -624,18 +726,10 @@ export default function ProjectSection() {
             border-t
             border-gray-200
             pt-7
-            transition-all
-            duration-1000
-            delay-700
             sm:flex-row
             sm:items-center
             sm:justify-between
-            ${
-              visible
-                ? "translate-y-0 opacity-100"
-                : "translate-y-5 opacity-0"
-            }
-          `}
+          "
         >
 
           <div className="flex items-center gap-3">

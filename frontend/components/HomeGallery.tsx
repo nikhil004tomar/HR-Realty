@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, useCallback, useMemo } from "react";
+import { useEffect, useRef, useState, useCallback, useMemo } from "react";
 import Link from "next/link";
 import {
   ArrowUpRight,
@@ -21,6 +21,12 @@ import {
   GalleryItem,
 } from "@/lib/gallery";
 import GalleryModal from "@/components/gallery/GalleryModal";
+import {
+  attachMagneticButton,
+  ensureGsapPlugins,
+  gsap,
+  prefersReducedMotion,
+} from "@/lib/gsap-interactions";
 
 const HOME_FILTER_TABS: DisplayCategory[] = [
   "All",
@@ -31,9 +37,77 @@ const HOME_FILTER_TABS: DisplayCategory[] = [
 ];
 
 export default function HomeGallery() {
+  const sectionRef = useRef<HTMLElement>(null);
+  const exploreCtaRef = useRef<HTMLAnchorElement>(null);
+  const marqueeWrapRef = useRef<HTMLDivElement>(null);
+  const didMountFilterRef = useRef(false);
+
   const [items, setItems] = useState<GalleryItem[]>(FALLBACK_GALLERY_ITEMS);
   const [activeCategory, setActiveCategory] = useState<DisplayCategory>("All");
   const [selectedItem, setSelectedItem] = useState<GalleryItem | null>(null);
+
+  useEffect(() => {
+    if (prefersReducedMotion()) return;
+    ensureGsapPlugins();
+
+    const cleanups: Array<() => void> = [];
+    if (exploreCtaRef.current) {
+      cleanups.push(attachMagneticButton(exploreCtaRef.current, 0.22));
+    }
+
+    const ctx = gsap.context(() => {
+      gsap.from("[data-gallery-head]", {
+        y: 32,
+        opacity: 0,
+        duration: 0.78,
+        ease: "power3.out",
+        clearProps: "transform,opacity",
+        scrollTrigger: {
+          trigger: "[data-gallery-head]",
+          start: "top 86%",
+          once: true,
+        },
+      });
+
+      gsap.from("[data-gallery-pill]", {
+        y: 16,
+        opacity: 0,
+        duration: 0.5,
+        stagger: 0.06,
+        ease: "power2.out",
+        clearProps: "transform,opacity",
+        scrollTrigger: {
+          trigger: "[data-gallery-pills]",
+          start: "top 88%",
+          once: true,
+        },
+      });
+    }, sectionRef);
+
+    return () => {
+      ctx.revert();
+      cleanups.forEach((fn) => fn());
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!didMountFilterRef.current) {
+      didMountFilterRef.current = true;
+      return;
+    }
+    if (prefersReducedMotion() || !marqueeWrapRef.current) return;
+    gsap.fromTo(
+      marqueeWrapRef.current,
+      { opacity: 0.35, y: 12 },
+      {
+        opacity: 1,
+        y: 0,
+        duration: 0.45,
+        ease: "power2.out",
+        clearProps: "transform,opacity",
+      },
+    );
+  }, [activeCategory]);
 
   useEffect(() => {
     async function loadGallery() {
@@ -87,7 +161,10 @@ export default function HomeGallery() {
   );
 
   return (
-    <section className="relative overflow-hidden bg-[#043927] py-20 text-white md:py-28">
+    <section
+      ref={sectionRef}
+      className="relative overflow-hidden bg-[#043927] py-20 text-white md:py-28"
+    >
       {/* Subtle Background Blueprint Glow */}
       <div
         aria-hidden="true"
@@ -96,7 +173,10 @@ export default function HomeGallery() {
 
       {/* SECTION HEADER */}
       <div className="relative mx-auto max-w-7xl px-6 md:px-12 lg:px-20">
-        <div className="mb-8 flex flex-col justify-between gap-6 md:flex-row md:items-end">
+        <div
+          data-gallery-head
+          className="mb-8 flex flex-col justify-between gap-6 md:flex-row md:items-end"
+        >
           <div>
             <div className="mb-3 flex items-center gap-3 text-xs font-semibold uppercase tracking-[0.3em] text-[#d5b778]">
               <span className="h-px w-8 bg-[#C9A45C]" />
@@ -122,6 +202,7 @@ export default function HomeGallery() {
             </div>
 
             <Link
+              ref={exploreCtaRef}
               href="/gallery"
               className="group inline-flex items-center gap-2.5 rounded-full border border-[#C9A45C] bg-[#C9A45C] px-6 py-3 text-xs font-bold uppercase tracking-wider text-[#043927] transition-all duration-300 hover:bg-transparent hover:text-white"
             >
@@ -135,10 +216,14 @@ export default function HomeGallery() {
         </div>
 
         {/* Interactive Quick Filter Pills */}
-        <div className="mb-10 flex gap-2 overflow-x-auto pb-1">
+        <div
+          data-gallery-pills
+          className="mb-10 flex gap-2 overflow-x-auto pb-1"
+        >
           {HOME_FILTER_TABS.map((category) => (
             <button
               key={category}
+              data-gallery-pill
               type="button"
               onClick={() => setActiveCategory(category)}
               className={`shrink-0 rounded-full border px-4 py-2 text-[11px] font-semibold uppercase tracking-wider transition ${
@@ -154,7 +239,7 @@ export default function HomeGallery() {
       </div>
 
       {/* CONTINUOUS AUTO-SCROLL MARQUEE */}
-      <div className="relative w-full overflow-hidden">
+      <div ref={marqueeWrapRef} className="relative w-full overflow-hidden">
         <div className="pointer-events-none absolute left-0 top-0 z-10 h-full w-16 bg-gradient-to-r from-[#043927] to-transparent md:w-32" />
         <div className="pointer-events-none absolute right-0 top-0 z-10 h-full w-16 bg-gradient-to-l from-[#043927] to-transparent md:w-32" />
 

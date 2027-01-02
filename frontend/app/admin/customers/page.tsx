@@ -91,13 +91,11 @@ interface CustomerChannelPartner {
 interface CustomerOtpLog {
   id: number;
   purpose: string;
-  attempts: intOrNum;
+  attempts: number;
   is_used: boolean;
   expires_at: string;
   created_at: string;
 }
-
-type intOrNum = number;
 
 interface CustomerDetail extends Omit<
   CustomerSummary,
@@ -180,6 +178,11 @@ export default function AdminCustomersPage() {
       }
 
       if (!response.ok) {
+        if (response.status === 404) {
+          throw new Error(
+            `Customer Admin API (/api/customer-auth/admin/customers) is not live yet on ${API_URL}. Please deploy/restart the backend server.`
+          );
+        }
         throw new Error(`Failed to load customers (${response.status})`);
       }
 

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import {
   Compass,
@@ -12,6 +12,13 @@ import {
   X,
   ZoomIn,
 } from "lucide-react";
+import {
+  attachMagneticButton,
+  attachTiltCard,
+  ensureGsapPlugins,
+  gsap,
+  prefersReducedMotion,
+} from "@/lib/gsap-interactions";
 
 const GUEST_HOUSE_EMBED_URL =
   "https://www.google.com/maps/embed?pb=!1m17!1m12!1m3!1d1130.6291837745355!2d72.47937902933717!3d22.89705613846508!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m2!1m1!2zMjLCsDUzJzQ5LjMiTiA3MsKwMjgnNDcuNiJF!5e1!3m2!1sen!2sin!4v1798273609092!5m2!1sen!2sin";
@@ -45,7 +52,73 @@ const GUEST_HOUSE_PHOTOS: GuestHousePhoto[] = [
 ];
 
 export default function GuestHouseLocation() {
+  const sectionRef = useRef<HTMLElement>(null);
+  const mapsBtnRef = useRef<HTMLAnchorElement>(null);
   const [previewPhoto, setPreviewPhoto] = useState<GuestHousePhoto | null>(null);
+
+  useEffect(() => {
+    if (prefersReducedMotion()) return;
+    ensureGsapPlugins();
+
+    const cleanups: Array<() => void> = [];
+    if (mapsBtnRef.current) {
+      cleanups.push(attachMagneticButton(mapsBtnRef.current, 0.2));
+    }
+    const section = sectionRef.current;
+    if (section) {
+      const photos = section.querySelectorAll<HTMLElement>("[data-guest-photo]");
+      photos.forEach((el) => {
+        cleanups.push(attachTiltCard(el, 4));
+      });
+    }
+
+    const ctx = gsap.context(() => {
+      gsap.from("[data-guest-head]", {
+        y: 30,
+        opacity: 0,
+        duration: 0.72,
+        ease: "power3.out",
+        clearProps: "transform,opacity",
+        scrollTrigger: {
+          trigger: "[data-guest-head]",
+          start: "top 86%",
+          once: true,
+        },
+      });
+
+      gsap.from("[data-guest-shell]", {
+        y: 36,
+        opacity: 0,
+        duration: 0.82,
+        ease: "power3.out",
+        clearProps: "transform,opacity",
+        scrollTrigger: {
+          trigger: "[data-guest-shell]",
+          start: "top 85%",
+          once: true,
+        },
+      });
+
+      gsap.from("[data-guest-spec]", {
+        x: -20,
+        opacity: 0,
+        duration: 0.55,
+        stagger: 0.1,
+        ease: "power3.out",
+        clearProps: "transform,opacity",
+        scrollTrigger: {
+          trigger: "[data-guest-specs]",
+          start: "top 88%",
+          once: true,
+        },
+      });
+    }, sectionRef);
+
+    return () => {
+      ctx.revert();
+      cleanups.forEach((fn) => fn());
+    };
+  }, []);
 
   useEffect(() => {
     if (!previewPhoto) return;
@@ -62,6 +135,7 @@ export default function GuestHouseLocation() {
 
   return (
     <section
+      ref={sectionRef}
       id="guest-house"
       aria-labelledby="guest-house-heading"
       className="relative overflow-hidden bg-[#f7f5ef] py-16 md:py-24"
@@ -72,7 +146,10 @@ export default function GuestHouseLocation() {
 
       <div className="relative mx-auto max-w-7xl px-5 sm:px-8 lg:px-12">
         {/* Section Title Bar */}
-        <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
+        <div
+          data-guest-head
+          className="mb-8 flex flex-wrap items-end justify-between gap-4"
+        >
           <div>
             <div className="mb-3 flex items-center gap-3">
               <span className="h-px w-8 bg-[#C9A45C]" />
@@ -101,7 +178,10 @@ export default function GuestHouseLocation() {
         </div>
 
         {/* Main Architectural Container */}
-        <div className="overflow-hidden rounded-3xl border border-[#C9A45C]/35 bg-white shadow-[0_20px_55px_rgba(4,57,39,0.12)]">
+        <div
+          data-guest-shell
+          className="overflow-hidden rounded-3xl border border-[#C9A45C]/35 bg-white shadow-[0_20px_55px_rgba(4,57,39,0.12)]"
+        >
           <div className="grid lg:grid-cols-[1.02fr_1.28fr]">
             {/* Left Dual Photo Showcase & Specs Panel */}
             <div className="flex flex-col justify-between bg-[#043927] p-6 text-white sm:p-8 lg:p-9">
@@ -111,6 +191,7 @@ export default function GuestHouseLocation() {
                   {GUEST_HOUSE_PHOTOS.map((photo, idx) => (
                     <button
                       key={photo.src}
+                      data-guest-photo
                       type="button"
                       onClick={() => setPreviewPhoto(photo)}
                       aria-label={`Inspect ${photo.title}`}
@@ -152,8 +233,11 @@ export default function GuestHouseLocation() {
                 </div>
 
                 {/* Location Specs */}
-                <div className="mt-6 space-y-3">
-                  <div className="flex items-start gap-3.5 rounded-2xl border border-white/10 bg-white/5 p-4">
+                <div data-guest-specs className="mt-6 space-y-3">
+                  <div
+                    data-guest-spec
+                    className="flex items-start gap-3.5 rounded-2xl border border-white/10 bg-white/5 p-4"
+                  >
                     <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#C9A45C] text-[#043927]">
                       <Home size={18} />
                     </div>
@@ -167,7 +251,10 @@ export default function GuestHouseLocation() {
                     </div>
                   </div>
 
-                  <div className="flex items-start gap-3.5 rounded-2xl border border-white/10 bg-white/5 p-4">
+                  <div
+                    data-guest-spec
+                    className="flex items-start gap-3.5 rounded-2xl border border-white/10 bg-white/5 p-4"
+                  >
                     <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white/10 text-[#C9A45C]">
                       <MapPin size={18} />
                     </div>
@@ -186,6 +273,7 @@ export default function GuestHouseLocation() {
               {/* Action Buttons */}
               <div className="mt-7 flex flex-wrap items-center gap-3">
                 <a
+                  ref={mapsBtnRef}
                   href={GUEST_HOUSE_MAPS_URL}
                   target="_blank"
                   rel="noopener noreferrer"

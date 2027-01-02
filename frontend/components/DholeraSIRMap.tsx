@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import {
@@ -14,6 +14,13 @@ import {
   ZoomIn,
   ZoomOut,
 } from "lucide-react";
+import {
+  attachMagneticButton,
+  attachTiltCard,
+  ensureGsapPlugins,
+  gsap,
+  prefersReducedMotion,
+} from "@/lib/gsap-interactions";
 
 const MAP_SRC = "/images/dholera-sir-zoning-map.jpg";
 
@@ -25,8 +32,89 @@ const ZONE_HIGHLIGHTS = [
 ];
 
 export default function DholeraSIRMap() {
+  const sectionRef = useRef<HTMLElement>(null);
+  const exploreCtaRef = useRef<HTMLAnchorElement>(null);
   const [lightboxOpen, setLightboxOpen] = useState(false);
   const [zoom, setZoom] = useState(1);
+
+  useEffect(() => {
+    if (prefersReducedMotion()) return;
+    ensureGsapPlugins();
+
+    const cleanups: Array<() => void> = [];
+    if (exploreCtaRef.current) {
+      cleanups.push(attachMagneticButton(exploreCtaRef.current, 0.22));
+    }
+
+    const section = sectionRef.current;
+    if (section) {
+      const cards = section.querySelectorAll<HTMLElement>("[data-dholera-card]");
+      cards.forEach((card) => {
+        cleanups.push(attachTiltCard(card, 4));
+      });
+    }
+
+    const ctx = gsap.context(() => {
+      gsap.from("[data-dholera-head]", {
+        y: 32,
+        opacity: 0,
+        duration: 0.75,
+        ease: "power3.out",
+        clearProps: "transform,opacity",
+        scrollTrigger: {
+          trigger: "[data-dholera-head]",
+          start: "top 86%",
+          once: true,
+        },
+      });
+
+      gsap.from("[data-dholera-map]", {
+        y: 38,
+        scale: 0.985,
+        opacity: 0,
+        duration: 0.85,
+        ease: "power3.out",
+        clearProps: "transform,opacity",
+        scrollTrigger: {
+          trigger: "[data-dholera-map]",
+          start: "top 85%",
+          once: true,
+        },
+      });
+
+      gsap.from("[data-dholera-about]", {
+        y: 32,
+        opacity: 0,
+        duration: 0.75,
+        ease: "power3.out",
+        clearProps: "transform,opacity",
+        scrollTrigger: {
+          trigger: "[data-dholera-about]",
+          start: "top 85%",
+          once: true,
+        },
+      });
+
+      gsap.from("[data-dholera-card]", {
+        y: 26,
+        opacity: 0,
+        duration: 0.65,
+        stagger: 0.12,
+        ease: "power3.out",
+        clearProps: "transform,opacity",
+        scrollTrigger: {
+          trigger: "[data-dholera-cards-wrap]",
+          start: "top 86%",
+          once: true,
+        },
+      });
+    }, sectionRef);
+
+    return () => {
+      ctx.revert();
+      cleanups.forEach((fn) => fn());
+    };
+  }, []);
 
   useEffect(() => {
     if (!lightboxOpen) return;
@@ -42,7 +130,10 @@ export default function DholeraSIRMap() {
   }, [lightboxOpen]);
 
   return (
-    <section className="relative overflow-hidden bg-[#f7f5ef] py-16 sm:py-20 lg:py-24">
+    <section
+      ref={sectionRef}
+      className="relative overflow-hidden bg-[#f7f5ef] py-16 sm:py-20 lg:py-24"
+    >
       {/* Subtle Ambient Gold & Forest Accents */}
       <div className="pointer-events-none absolute -left-24 top-10 h-72 w-72 rounded-full bg-[#043927]/8 blur-3xl" />
       <div className="pointer-events-none absolute -right-24 bottom-10 h-80 w-80 rounded-full bg-[#C9A45C]/15 blur-3xl" />
@@ -51,7 +142,10 @@ export default function DholeraSIRMap() {
         {/* =====================================================
             SECTION HEADING
         ====================================================== */}
-        <div className="mx-auto mb-10 max-w-3xl text-center lg:mb-12">
+        <div
+          data-dholera-head
+          className="mx-auto mb-10 max-w-3xl text-center lg:mb-12"
+        >
           <div className="mb-4 inline-flex items-center gap-2 rounded-full border border-[#043927]/15 bg-white px-4 py-2 shadow-xs">
             <span className="h-2 w-2 rounded-full bg-[#C9A45C]" />
             <span className="text-xs font-bold uppercase tracking-[0.18em] text-[#043927]">
@@ -74,7 +168,7 @@ export default function DholeraSIRMap() {
         {/* =====================================================
             CREATIVE FULL-WIDTH MASTERPLAN SHOWCASE
         ====================================================== */}
-        <div className="mb-12 lg:mb-16">
+        <div data-dholera-map className="mb-12 lg:mb-16">
           <div className="relative overflow-hidden rounded-3xl border border-[#C9A45C]/40 bg-gradient-to-br from-[#043927] via-[#064e35] to-[#02291c] p-3 shadow-[0_24px_70px_rgba(4,57,39,0.2)] sm:p-5 lg:p-6">
             {/* Showcase Top Bar */}
             <div className="mb-3 flex flex-wrap items-center justify-between gap-3 px-2 sm:mb-4">
@@ -166,7 +260,7 @@ export default function DholeraSIRMap() {
         ====================================================== */}
         <div className="grid items-start gap-10 rounded-3xl border border-[#043927]/10 bg-white p-6 shadow-xs sm:p-10 lg:grid-cols-[1.15fr_0.85fr] lg:gap-14 lg:p-12">
           {/* Left Narrative */}
-          <div>
+          <div data-dholera-about>
             <div className="mb-4 flex items-center gap-3">
               <span className="h-[2px] w-10 bg-[#C9A45C]" />
               <span className="text-xs font-bold uppercase tracking-[0.2em] text-[#043927]">
@@ -203,6 +297,7 @@ export default function DholeraSIRMap() {
             {/* CTA Buttons */}
             <div className="mt-8 flex flex-col gap-3 sm:flex-row">
               <Link
+                ref={exploreCtaRef}
                 href="/dholera-sir/maps"
                 className="group inline-flex w-full items-center justify-center gap-3 rounded-full bg-[#043927] px-6 py-3.5 text-sm font-bold text-white transition-all duration-300 hover:bg-[#111111] sm:w-auto"
               >
@@ -222,8 +317,14 @@ export default function DholeraSIRMap() {
           </div>
 
           {/* Right Feature Cards */}
-          <div className="grid gap-4 sm:grid-cols-3 lg:grid-cols-1">
-            <div className="flex items-start gap-4 rounded-2xl border border-[#043927]/10 bg-[#f7f5ef]/70 p-5 transition-all duration-300 hover:-translate-y-0.5 hover:border-[#C9A45C]/60 hover:shadow-md">
+          <div
+            data-dholera-cards-wrap
+            className="grid gap-4 sm:grid-cols-3 lg:grid-cols-1"
+          >
+            <div
+              data-dholera-card
+              className="flex items-start gap-4 rounded-2xl border border-[#043927]/10 bg-[#f7f5ef]/70 p-5 transition-all duration-300 hover:-translate-y-0.5 hover:border-[#C9A45C]/60 hover:shadow-md"
+            >
               <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#043927] text-[#C9A45C]">
                 <Building2 size={20} strokeWidth={2} />
               </div>
@@ -238,7 +339,10 @@ export default function DholeraSIRMap() {
               </div>
             </div>
 
-            <div className="flex items-start gap-4 rounded-2xl border border-[#043927]/10 bg-[#f7f5ef]/70 p-5 transition-all duration-300 hover:-translate-y-0.5 hover:border-[#C9A45C]/60 hover:shadow-md">
+            <div
+              data-dholera-card
+              className="flex items-start gap-4 rounded-2xl border border-[#043927]/10 bg-[#f7f5ef]/70 p-5 transition-all duration-300 hover:-translate-y-0.5 hover:border-[#C9A45C]/60 hover:shadow-md"
+            >
               <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#C9A45C] text-[#043927]">
                 <MapPin size={20} strokeWidth={2} />
               </div>
@@ -253,7 +357,10 @@ export default function DholeraSIRMap() {
               </div>
             </div>
 
-            <div className="flex items-start gap-4 rounded-2xl border border-[#043927]/10 bg-[#f7f5ef]/70 p-5 transition-all duration-300 hover:-translate-y-0.5 hover:border-[#C9A45C]/60 hover:shadow-md">
+            <div
+              data-dholera-card
+              className="flex items-start gap-4 rounded-2xl border border-[#043927]/10 bg-[#f7f5ef]/70 p-5 transition-all duration-300 hover:-translate-y-0.5 hover:border-[#C9A45C]/60 hover:shadow-md"
+            >
               <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#043927] text-[#C9A45C]">
                 <TrendingUp size={20} strokeWidth={2} />
               </div>

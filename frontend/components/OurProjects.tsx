@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   ArrowLeft,
   ArrowRight,
@@ -12,6 +12,12 @@ import {
 } from "lucide-react";
 
 import API_URL from "@/lib/api";
+import {
+  attachMagneticButton,
+  ensureGsapPlugins,
+  gsap,
+  prefersReducedMotion,
+} from "@/lib/gsap-interactions";
 
 // ============================================================
 // TYPES
@@ -55,9 +61,90 @@ const FALLBACK_IMAGE =
 // ============================================================
 
 export default function OurProjects() {
+  const sectionRef = useRef<HTMLElement>(null);
+  const viewAllRef = useRef<HTMLAnchorElement>(null);
+  const overlayRef = useRef<HTMLDivElement>(null);
+  const didMountActiveRef = useRef(false);
+
   const [projects, setProjects] = useState<Project[]>([]);
   const [active, setActive] = useState(0);
   const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    if (loading || projects.length === 0 || prefersReducedMotion()) return;
+    ensureGsapPlugins();
+
+    const cleanups: Array<() => void> = [];
+    if (viewAllRef.current) {
+      cleanups.push(attachMagneticButton(viewAllRef.current, 0.22));
+    }
+
+    const ctx = gsap.context(() => {
+      gsap.from("[data-projects-head]", {
+        y: 30,
+        opacity: 0,
+        duration: 0.72,
+        ease: "power3.out",
+        clearProps: "transform,opacity",
+        scrollTrigger: {
+          trigger: "[data-projects-head]",
+          start: "top 86%",
+          once: true,
+        },
+      });
+
+      gsap.from("[data-projects-featured]", {
+        y: 36,
+        opacity: 0,
+        duration: 0.8,
+        ease: "power3.out",
+        clearProps: "transform,opacity",
+        scrollTrigger: {
+          trigger: "[data-projects-grid]",
+          start: "top 85%",
+          once: true,
+        },
+      });
+
+      gsap.from("[data-projects-list]", {
+        y: 36,
+        opacity: 0,
+        duration: 0.8,
+        delay: 0.12,
+        ease: "power3.out",
+        clearProps: "transform,opacity",
+        scrollTrigger: {
+          trigger: "[data-projects-grid]",
+          start: "top 85%",
+          once: true,
+        },
+      });
+    }, sectionRef);
+
+    return () => {
+      ctx.revert();
+      cleanups.forEach((fn) => fn());
+    };
+  }, [loading, projects.length]);
+
+  useEffect(() => {
+    if (!didMountActiveRef.current) {
+      didMountActiveRef.current = true;
+      return;
+    }
+    if (prefersReducedMotion() || !overlayRef.current) return;
+    gsap.fromTo(
+      overlayRef.current,
+      { y: 18, opacity: 0.25 },
+      {
+        y: 0,
+        opacity: 1,
+        duration: 0.45,
+        ease: "power3.out",
+        clearProps: "transform,opacity",
+      },
+    );
+  }, [active]);
 
   // ==========================================================
   // LOAD PROJECTS
@@ -286,6 +373,7 @@ export default function OurProjects() {
 
   return (
     <section
+      ref={sectionRef}
       id="projects"
       className="relative overflow-hidden bg-white py-16 sm:py-20 lg:py-24"
     >
@@ -306,7 +394,10 @@ export default function OurProjects() {
             HEADER
         ===================================================== */}
 
-        <div className="mb-10 flex flex-col gap-6 sm:mb-12 lg:mb-14 lg:flex-row lg:items-end lg:justify-between">
+        <div
+          data-projects-head
+          className="mb-10 flex flex-col gap-6 sm:mb-12 lg:mb-14 lg:flex-row lg:items-end lg:justify-between"
+        >
           {/* LEFT */}
 
           <div className="max-w-3xl">
@@ -345,6 +436,7 @@ export default function OurProjects() {
           {/* RIGHT */}
 
           <Link
+            ref={viewAllRef}
             href="/projects"
             className="group inline-flex w-fit items-center gap-3 rounded-full border border-[#111111]/15 px-5 py-3 text-sm font-semibold text-[#111111] transition-all duration-300 hover:border-[#043927] hover:bg-[#043927] hover:text-white"
           >
@@ -363,12 +455,16 @@ export default function OurProjects() {
             MAIN GRID
         ===================================================== */}
 
-        <div className="grid gap-8 lg:grid-cols-[minmax(0,1.5fr)_minmax(300px,0.5fr)] lg:gap-10">
+        <div
+          data-projects-grid
+          className="grid gap-8 lg:grid-cols-[minmax(0,1.5fr)_minmax(300px,0.5fr)] lg:gap-10"
+        >
           {/* ==================================================
               PROJECT IMAGE
           =================================================== */}
 
           <Link
+            data-projects-featured
             href={`/projects/${project.slug}`}
             className="group relative block overflow-hidden rounded-2xl border border-[#111111]/10 bg-[#043927] shadow-[0_20px_50px_rgba(17,17,17,0.08)] sm:rounded-3xl"
           >
@@ -417,7 +513,10 @@ export default function OurProjects() {
 
               {/* Project content */}
 
-              <div className="absolute bottom-0 left-0 right-0 p-6 sm:p-8 lg:p-10">
+              <div
+                ref={overlayRef}
+                className="absolute bottom-0 left-0 right-0 p-6 sm:p-8 lg:p-10"
+              >
                 {/* Meta */}
 
                 <div className="mb-3 flex flex-wrap items-center gap-3">
@@ -476,7 +575,10 @@ export default function OurProjects() {
               PROJECT LIST
           =================================================== */}
 
-          <div className="flex flex-col rounded-2xl border border-[#111111]/10 bg-[#fafafa] p-5 sm:p-7 lg:rounded-3xl lg:p-8">
+          <div
+            data-projects-list
+            className="flex flex-col rounded-2xl border border-[#111111]/10 bg-[#fafafa] p-5 sm:p-7 lg:rounded-3xl lg:p-8"
+          >
             {/* Header */}
 
             <div className="mb-5 flex items-center justify-between">
